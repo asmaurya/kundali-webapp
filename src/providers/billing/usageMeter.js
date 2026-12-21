@@ -4,8 +4,10 @@ const STORAGE_KEY = 'kundali.usage.v1';
 const WALLET_KEY = 'kundali.wallet.v1';
 
 /** The starting wallet: $5.00 USD of estimated Vedika spend. */
+export const STARTING_BALANCE_USD = 5;
+
 const DEFAULT_WALLET = {
-  balance: 5,
+  balance: STARTING_BALANCE_USD,
   lowBalanceThreshold: 1,
   currency: 'USD',
 };

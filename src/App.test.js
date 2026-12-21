@@ -177,6 +177,12 @@ test('a new chat defaults to the AI astrologer', () => {
   expect(within(conversation()).queryByText(/book live session/i)).not.toBeInTheDocument();
 });
 
+test('subscription page shows the $5.00 USD wallet, not legacy unit counts', () => {
+  renderApp('/subscription');
+  expect(screen.getByText(/\$5\.00 \/ \$5\.00/)).toBeInTheDocument();
+  expect(screen.queryByText(/~100/)).not.toBeInTheDocument();
+});
+
 test('side panel lists every destination and puts Services above Subscription', () => {
   renderApp('/');
   const nav = openSidePanel();

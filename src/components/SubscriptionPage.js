@@ -4,12 +4,17 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import CreditCardIcon from '@mui/icons-material/CreditCard';
 import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
 import { getPaymentGateway, getUsageMeter } from '../providers';
+import { STARTING_BALANCE_USD } from '../providers/billing/usageMeter';
 
 const INVOICES = [
   { id: 'INV-2043', date: '01 Nov 2026', amount: '₹499', status: 'Paid' },
   { id: 'INV-1987', date: '01 Oct 2026', amount: '₹499', status: 'Paid' },
   { id: 'INV-1931', date: '01 Sep 2026', amount: '₹499', status: 'Paid' },
 ];
+
+function usd(n) {
+  return `$${Number(n || 0).toFixed(2)}`;
+}
 
 function SubscriptionPage({ onBack }) {
   const [wallet, setWallet] = useState(() => getUsageMeter().snapshot());
@@ -26,19 +31,20 @@ function SubscriptionPage({ onBack }) {
   const handleTopUpPreview = async () => {
     setTopUpNote('');
     try {
-      const session = await getPaymentGateway().createTopUpSession({ amount: 100, currency: 'INR' });
+      const session = await getPaymentGateway().createTopUpSession({ amount: 5, currency: 'USD' });
       setTopUpNote(session.message || `Gateway ${session.status}: session ${session.sessionId}`);
       // Local demo credit so the banner / meter path can be exercised end-to-end.
-      getUsageMeter().credit(100);
+      getUsageMeter().credit(5);
       refresh();
     } catch (error) {
       setTopUpNote(String(error.message || error));
     }
   };
 
+  const starting = STARTING_BALANCE_USD;
   const usedPct = Math.min(
     100,
-    Math.round(((100 - wallet.balance) / 100) * 100)
+    Math.round(((starting - wallet.balance) / starting) * 100)
   );
 
   return (
@@ -61,16 +67,17 @@ function SubscriptionPage({ onBack }) {
         </Typography>
 
         <Alert severity="info" sx={{ mt: 2, bgcolor: '#EFE9F7', color: '#3A3550' }}>
-          Usage metering is live locally. Charging and the real payment gateway wait for Phase C
-          (after a signed-in account + real LLM). Plan / invoice cards below remain UI previews.
+          Usage metering is live locally. Charts spend about $0.02 (kundli + dasha) and each
+          answer about $0.02 — estimated from Vedika&apos;s published pricing. Real charging and
+          the payment gateway wait for Phase C. Plan / invoice cards below remain UI previews.
         </Alert>
 
         <Box className="panel" sx={{ mt: 3 }}>
           <Typography sx={{ fontWeight: 700, color: '#1E1B2E' }}>Wallet (beta meter)</Typography>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1.5 }}>
-            <Typography sx={{ fontSize: 14, color: '#4A4560' }}>Remaining units</Typography>
+            <Typography sx={{ fontSize: 14, color: '#4A4560' }}>Estimated balance</Typography>
             <Typography sx={{ fontSize: 14, fontWeight: 600, color: '#1E1B2E' }}>
-              {Math.round(wallet.balance)} / ~100
+              {usd(wallet.balance)} / {usd(starting)}
             </Typography>
           </Box>
           <LinearProgress
@@ -89,7 +96,7 @@ function SubscriptionPage({ onBack }) {
           />
           {wallet.isLow && (
             <Typography sx={{ mt: 1, fontSize: 13, color: '#8A6A2F' }}>
-              Low balance — top-up preview credits local units only.
+              Low balance — top-up preview credits local USD estimate only.
             </Typography>
           )}
           <Box sx={{ mt: 2, display: 'flex', gap: 1, flexWrap: 'wrap' }}>
@@ -101,7 +108,7 @@ function SubscriptionPage({ onBack }) {
               onClick={() => {
                 getUsageMeter().resetDemo();
                 refresh();
-                setTopUpNote('Demo wallet reset to 100 units.');
+                setTopUpNote(`Demo wallet reset to ${usd(starting)}.`);
               }}
               sx={{ borderColor: '#5B3FA0', color: '#5B3FA0' }}
             >
@@ -118,7 +125,8 @@ function SubscriptionPage({ onBack }) {
               </Typography>
               {wallet.recent.slice(0, 5).map((event) => (
                 <Typography key={event.id} sx={{ fontSize: 12, color: '#6A6580', mt: 0.5 }}>
-                  {event.kind} · −{event.cost} ·{' '}
+                  {event.kind} · −{usd(event.cost)}
+                  {event.estimated ? ' (est.)' : ''} ·{' '}
                   {new Date(event.at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}
                 </Typography>
               ))}
