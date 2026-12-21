@@ -1,0 +1,150 @@
+{
+  "success": true,
+  "data": {
+    "calculatedFor": "2026-12-21",
+    "natalMoonSign": {
+      "id": 9,
+      "name": "Sagittarius"
+    },
+    "natalLagnaSign": {
+      "id": 12,
+      "name": "Pisces"
+    },
+    "ayanamsa": {
+      "id": 1,
+      "name": "Lahiri",
+      "value": 24.236559
+    },
+    "planets": [
+      {
+        "degree": 5.56,
+        "houseFromLagna": 10,
+        "houseFromMoon": 1,
+        "isRetrograde": false,
+        "nakshatra": {
+          "lord": "Ketu",
+          "name": "Mula",
+          "pada": 2
+        },
+        "name": "Sun",
+        "sign": "Sagittarius",
+        "signNumber": 9
+      },
+      {
+        "degree": 1.78,
+        "houseFromLagna": 3,
+        "houseFromMoon": 6,
+        "isRetrograde": false,
+        "nakshatra": {
+          "lord": "Sun",
+          "name": "Krittika",
+          "pada": 2
+        },
+        "name": "Moon",
+        "sign": "Taurus",
+        "signNumber": 2
+      },
+      {
+        "degree": 13.9,
+        "houseFromLagna": 6,
+        "houseFromMoon": 9,
+        "isRetrograde": false,
+        "nakshatra": {
+          "lord": "Venus",
+          "name": "Purva Phalguni",
+          "pada": 1
+        },
+        "name": "Mars",
+        "sign": "Leo",
+        "signNumber": 5
+      },
+      {
+        "degree": 29.34,
+        "houseFromLagna": 9,
+        "houseFromMoon": 12,
+        "isRetrograde": false,
+        "nakshatra": {
+          "lord": "Mercury",
+          "name": "Jyeshtha",
+          "pada": 4
+        },
+        "name": "Mercury",
+        "sign": "Scorpio",
+        "signNumber": 8
+      },
+      {
+        "degree": 2.67,
+        "houseFromLagna": 6,
+        "houseFromMoon": 9,
+        "isRetrograde": true,
+        "nakshatra": {
+          "lord": "Ketu",
+          "name": "Magha",
+          "pada": 1
+        },
+        "name": "Jupiter",
+        "sign": "Leo",
+        "signNumber": 5
+      },
+      {
+        "degree": 19.38,
+        "houseFromLagna": 8,
+        "houseFromMoon": 11,
+        "isRetrograde": false,
+        "nakshatra": {
+          "lord": "Rahu",
+          "name": "Swati",
+          "pada": 4
+        },
+        "name": "Venus",
+        "sign": "Libra",
+        "signNumber": 7
+      },
+      {
+        "degree": 13.8,
+        "houseFromLagna": 1,
+        "houseFromMoon": 4,
+        "isRetrograde": false,
+        "nakshatra": {
+          "lord": "Saturn",
+          "name": "Uttara Bhadrapada",
+          "pada": 4
+        },
+        "name": "Saturn",
+        "sign": "Pisces",
+        "signNumber": 12
+      },
+      {
+        "degree": 27.68,
+        "houseFromLagna": 11,
+        "houseFromMoon": 2,
+        "isRetrograde": true,
+        "nakshatra": {
+          "lord": "Mars",
+          "name": "Dhanishta",
+          "pada": 2
+        },
+        "name": "Rahu",
+        "sign": "Capricorn",
+        "signNumber": 10
+      },
+      {
+        "degree": 27.68,
+        "houseFromLagna": 5,
+        "houseFromMoon": 8,
+        "isRetrograde": true,
+        "nakshatra": {
+          "lord": "Mercury",
+          "name": "Ashlesha",
+          "pada": 4
+        },
+        "name": "Ketu",
+        "sign": "Cancer",
+        "signNumber": 4
+      }
+    ]
+  },
+  "meta": {
+    "mode": "sandbox"
+  }
+}

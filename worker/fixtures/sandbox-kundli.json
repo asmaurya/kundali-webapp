@@ -1,0 +1,539 @@
+{
+  "success": true,
+  "data": {
+    "ascendant": {
+      "degree": 13.55,
+      "fullDegree": 343.55,
+      "sign": "Pisces",
+      "signLord": "Jupiter",
+      "signNumber": 12,
+      "nakshatra": {
+        "deity": "Ahirbudhnya",
+        "id": 26,
+        "lord": "Saturn",
+        "name": "Uttara Bhadrapada",
+        "pada": 4
+      }
+    },
+    "planets": [
+      {
+        "id": 0,
+        "name": "Sun",
+        "vedic_name": "Surya",
+        "degree": 16.58,
+        "fullDegree": 256.58,
+        "house": 10,
+        "sign": "Sagittarius",
+        "signNumber": 9,
+        "signLord": "Jupiter",
+        "isRetrograde": false,
+        "retrograde": false,
+        "longitude": 256.58,
+        "nakshatra": {
+          "deity": "Apas",
+          "id": 20,
+          "lord": "Venus",
+          "name": "Purva Ashadha",
+          "pada": 1
+        }
+      },
+      {
+        "id": 1,
+        "name": "Moon",
+        "vedic_name": "Chandra",
+        "degree": 14.02,
+        "fullDegree": 254.02,
+        "house": 10,
+        "sign": "Sagittarius",
+        "signNumber": 9,
+        "signLord": "Jupiter",
+        "isRetrograde": false,
+        "retrograde": false,
+        "longitude": 254.02,
+        "nakshatra": {
+          "deity": "Apas",
+          "id": 20,
+          "lord": "Venus",
+          "name": "Purva Ashadha",
+          "pada": 1
+        }
+      },
+      {
+        "id": 2,
+        "name": "Mars",
+        "vedic_name": "Mangal",
+        "degree": 8.86,
+        "fullDegree": 128.86,
+        "house": 6,
+        "sign": "Leo",
+        "signNumber": 5,
+        "signLord": "Sun",
+        "isRetrograde": false,
+        "retrograde": false,
+        "longitude": 128.86,
+        "nakshatra": {
+          "deity": "Pitris",
+          "id": 10,
+          "lord": "Ketu",
+          "name": "Magha",
+          "pada": 3
+        }
+      },
+      {
+        "id": 3,
+        "name": "Mercury",
+        "vedic_name": "Budha",
+        "degree": 27.08,
+        "fullDegree": 267.08,
+        "house": 10,
+        "sign": "Sagittarius",
+        "signNumber": 9,
+        "signLord": "Jupiter",
+        "isRetrograde": false,
+        "retrograde": false,
+        "longitude": 267.08,
+        "nakshatra": {
+          "deity": "Vishvadevas",
+          "id": 21,
+          "lord": "Sun",
+          "name": "Uttara Ashadha",
+          "pada": 1
+        }
+      },
+      {
+        "id": 4,
+        "name": "Jupiter",
+        "vedic_name": "Guru",
+        "degree": 11.0,
+        "fullDegree": 221.0,
+        "house": 9,
+        "sign": "Scorpio",
+        "signNumber": 8,
+        "signLord": "Mars",
+        "isRetrograde": false,
+        "retrograde": false,
+        "longitude": 221.0,
+        "nakshatra": {
+          "deity": "Mitra",
+          "id": 17,
+          "lord": "Saturn",
+          "name": "Anuradha",
+          "pada": 3
+        }
+      },
+      {
+        "id": 5,
+        "name": "Venus",
+        "vedic_name": "Shukra",
+        "degree": 0.31,
+        "fullDegree": 210.31,
+        "house": 9,
+        "sign": "Scorpio",
+        "signNumber": 8,
+        "signLord": "Mars",
+        "isRetrograde": false,
+        "retrograde": false,
+        "longitude": 210.31,
+        "nakshatra": {
+          "deity": "Indra-Agni",
+          "id": 16,
+          "lord": "Jupiter",
+          "name": "Vishakha",
+          "pada": 4
+        }
+      },
+      {
+        "id": 6,
+        "name": "Saturn",
+        "vedic_name": "Shani",
+        "degree": 14.22,
+        "fullDegree": 314.22,
+        "house": 12,
+        "sign": "Aquarius",
+        "signNumber": 11,
+        "signLord": "Saturn",
+        "isRetrograde": false,
+        "retrograde": false,
+        "longitude": 314.22,
+        "nakshatra": {
+          "deity": "Varuna",
+          "id": 24,
+          "lord": "Rahu",
+          "name": "Shatabhisha",
+          "pada": 3
+        }
+      },
+      {
+        "id": 7,
+        "name": "Rahu",
+        "vedic_name": "Rahu",
+        "degree": 19.45,
+        "fullDegree": 199.45,
+        "house": 8,
+        "sign": "Libra",
+        "signNumber": 7,
+        "signLord": "Venus",
+        "isRetrograde": true,
+        "retrograde": true,
+        "longitude": 199.45,
+        "nakshatra": {
+          "deity": "Vayu",
+          "id": 15,
+          "lord": "Rahu",
+          "name": "Swati",
+          "pada": 4
+        }
+      },
+      {
+        "id": 8,
+        "name": "Ketu",
+        "vedic_name": "Ketu",
+        "degree": 19.45,
+        "fullDegree": 19.45,
+        "house": 2,
+        "sign": "Aries",
+        "signNumber": 1,
+        "signLord": "Mars",
+        "isRetrograde": true,
+        "retrograde": true,
+        "longitude": 19.45,
+        "nakshatra": {
+          "deity": "Yama",
+          "id": 2,
+          "lord": "Venus",
+          "name": "Bharani",
+          "pada": 2
+        }
+      }
+    ],
+    "houses": [
+      {
+        "cusp": 330,
+        "degree": 0,
+        "id": 1,
+        "interpretation": {
+          "governs": [
+            "Self",
+            "Personality",
+            "Physical appearance",
+            "Health",
+            "Life path",
+            "First impressions"
+          ],
+          "karaka": "Sun",
+          "name": "Lagna (Ascendant)",
+          "significance": "Self, personality, physical body, and overall life direction. The most important house."
+        },
+        "lord": "Jupiter",
+        "number": 1,
+        "sign": "Pisces",
+        "signLord": "Jupiter",
+        "signNumber": 12
+      },
+      {
+        "cusp": 0,
+        "degree": 0,
+        "id": 2,
+        "interpretation": {
+          "governs": [
+            "Wealth",
+            "Family",
+            "Speech",
+            "Food habits",
+            "Right eye",
+            "Early education",
+            "Values"
+          ],
+          "karaka": "Jupiter",
+          "name": "Dhana Bhava",
+          "significance": "Wealth, family, speech, and accumulated resources. Early childhood and values."
+        },
+        "lord": "Mars",
+        "number": 2,
+        "sign": "Aries",
+        "signLord": "Mars",
+        "signNumber": 1
+      },
+      {
+        "cusp": 30,
+        "degree": 0,
+        "id": 3,
+        "interpretation": {
+          "governs": [
+            "Siblings",
+            "Courage",
+            "Communication",
+            "Short travels",
+            "Hobbies",
+            "Writing",
+            "Neighbors"
+          ],
+          "karaka": "Mars",
+          "name": "Sahaja Bhava",
+          "significance": "Courage, siblings, short travels, and communication. Self-effort and skills."
+        },
+        "lord": "Venus",
+        "number": 3,
+        "sign": "Taurus",
+        "signLord": "Venus",
+        "signNumber": 2
+      },
+      {
+        "cusp": 60,
+        "degree": 0,
+        "id": 4,
+        "interpretation": {
+          "governs": [
+            "Mother",
+            "Home",
+            "Property",
+            "Vehicles",
+            "Education",
+            "Emotional peace",
+            "Comforts"
+          ],
+          "karaka": "Moon",
+          "name": "Sukha Bhava",
+          "significance": "Mother, home, emotional peace, and property. Education and domestic happiness."
+        },
+        "lord": "Mercury",
+        "number": 4,
+        "sign": "Gemini",
+        "signLord": "Mercury",
+        "signNumber": 3
+      },
+      {
+        "cusp": 90,
+        "degree": 0,
+        "id": 5,
+        "interpretation": {
+          "governs": [
+            "Children",
+            "Creativity",
+            "Romance",
+            "Intelligence",
+            "Speculation",
+            "Education",
+            "Mantras"
+          ],
+          "karaka": "Jupiter",
+          "name": "Putra Bhava",
+          "significance": "Children, creativity, intelligence, and romance. Past life merit (Purva Punya)."
+        },
+        "lord": "Moon",
+        "number": 5,
+        "sign": "Cancer",
+        "signLord": "Moon",
+        "signNumber": 4
+      },
+      {
+        "cusp": 120,
+        "degree": 0,
+        "id": 6,
+        "interpretation": {
+          "governs": [
+            "Enemies",
+            "Diseases",
+            "Debts",
+            "Service",
+            "Litigation",
+            "Competition",
+            "Employees"
+          ],
+          "karaka": "Mars, Saturn",
+          "name": "Ari Bhava",
+          "significance": "Enemies, diseases, debts, and service. Daily work routine and obstacles."
+        },
+        "lord": "Sun",
+        "number": 6,
+        "sign": "Leo",
+        "signLord": "Sun",
+        "signNumber": 5
+      },
+      {
+        "cusp": 150,
+        "degree": 0,
+        "id": 7,
+        "interpretation": {
+          "governs": [
+            "Spouse",
+            "Marriage",
+            "Partnerships",
+            "Business",
+            "Public image",
+            "Foreign travel"
+          ],
+          "karaka": "Venus",
+          "name": "Kalatra Bhava",
+          "significance": "Marriage, partnerships, and business. Public dealings and open enemies."
+        },
+        "lord": "Mercury",
+        "number": 7,
+        "sign": "Virgo",
+        "signLord": "Mercury",
+        "signNumber": 6
+      },
+      {
+        "cusp": 180,
+        "degree": 0,
+        "id": 8,
+        "interpretation": {
+          "governs": [
+            "Longevity",
+            "Transformation",
+            "Occult",
+            "Inheritance",
+            "Sudden events",
+            "Research",
+            "Insurance"
+          ],
+          "karaka": "Saturn",
+          "name": "Randhra Bhava",
+          "significance": "Longevity, transformation, occult, and inheritance. Research and hidden matters."
+        },
+        "lord": "Venus",
+        "number": 8,
+        "sign": "Libra",
+        "signLord": "Venus",
+        "signNumber": 7
+      },
+      {
+        "cusp": 210,
+        "degree": 0,
+        "id": 9,
+        "interpretation": {
+          "governs": [
+            "Fortune",
+            "Father",
+            "Guru",
+            "Religion",
+            "Higher education",
+            "Long journeys",
+            "Philosophy"
+          ],
+          "karaka": "Jupiter, Sun",
+          "name": "Dharma Bhava",
+          "significance": "Fortune, higher learning, spirituality, and father. Long journeys and luck."
+        },
+        "lord": "Mars",
+        "number": 9,
+        "sign": "Scorpio",
+        "signLord": "Mars",
+        "signNumber": 8
+      },
+      {
+        "cusp": 240,
+        "degree": 0,
+        "id": 10,
+        "interpretation": {
+          "governs": [
+            "Career",
+            "Profession",
+            "Reputation",
+            "Authority",
+            "Government",
+            "Father (secondary)",
+            "Status"
+          ],
+          "karaka": "Saturn, Sun, Mercury",
+          "name": "Karma Bhava",
+          "significance": "Career, profession, reputation, and authority. Public life and achievements."
+        },
+        "lord": "Jupiter",
+        "number": 10,
+        "sign": "Sagittarius",
+        "signLord": "Jupiter",
+        "signNumber": 9
+      },
+      {
+        "cusp": 270,
+        "degree": 0,
+        "id": 11,
+        "interpretation": {
+          "governs": [
+            "Gains",
+            "Income",
+            "Elder siblings",
+            "Friends",
+            "Networks",
+            "Hopes",
+            "Achievements"
+          ],
+          "karaka": "Jupiter",
+          "name": "Labha Bhava",
+          "significance": "Gains, income, elder siblings, and fulfillment of desires. Friends and networks."
+        },
+        "lord": "Saturn",
+        "number": 11,
+        "sign": "Capricorn",
+        "signLord": "Saturn",
+        "signNumber": 10
+      },
+      {
+        "cusp": 300,
+        "degree": 0,
+        "id": 12,
+        "interpretation": {
+          "governs": [
+            "Expenses",
+            "Losses",
+            "Foreign lands",
+            "Moksha",
+            "Hospitals",
+            "Isolation",
+            "Subconscious"
+          ],
+          "karaka": "Saturn, Ketu",
+          "name": "Vyaya Bhava",
+          "significance": "Losses, expenses, foreign lands, and liberation. Bed pleasures and spirituality."
+        },
+        "lord": "Saturn",
+        "number": 12,
+        "sign": "Aquarius",
+        "signLord": "Saturn",
+        "signNumber": 11
+      }
+    ],
+    "moonSign": "Sagittarius",
+    "sunSign": "Sagittarius",
+    "nakshatra": "Purva Ashadha",
+    "tithi": "Krishna Purnima/Amavasya",
+    "ayanamsa": {
+      "id": 1,
+      "name": "Lahiri",
+      "value": 23.79065
+    },
+    "birth_details": {
+      "coordinates": {
+        "latitude": 28.6139,
+        "longitude": 77.209
+      },
+      "datetime": "1995-01-01T12:00:00+05:30",
+      "timezone": "Asia/Kolkata"
+    },
+    "summary": {
+      "areasOfFocus": [
+        "Escapism",
+        "Over-sensitivity",
+        "Victim mentality",
+        "Confusion"
+      ],
+      "keyStrengths": [
+        "Intuition",
+        "Compassion",
+        "Creativity",
+        "Spirituality",
+        "Healing"
+      ],
+      "overview": "With Pisces rising, you embody Intuitive, Compassionate, Artistic qualities. Your Sun in Sagittarius shapes your core identity, while Moon in Sagittarius influences your emotional nature.",
+      "tips": [
+        "Leverage your intuition",
+        "Leverage your compassion"
+      ]
+    },
+    "source": "vedika-ephemeris"
+  },
+  "meta": {
+    "mode": "sandbox"
+  }
+}

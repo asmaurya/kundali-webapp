@@ -1,0 +1,116 @@
+{
+  "success": true,
+  "data": {
+    "current_dasha": {
+      "maha_dasha": {
+        "end_date": "2029-12-22",
+        "planet": "Moon",
+        "start_date": "2019-12-23",
+        "vedic_name": "Chandra"
+      },
+      "antar_dasha": {
+        "end_date": "2027-03-24",
+        "planet": "Mercury",
+        "start_date": "2025-10-22",
+        "vedic_name": "Budha"
+      },
+      "pratyantar_dasha": {
+        "end_date": "2026-12-31",
+        "planet": "Jupiter",
+        "start_date": "2026-10-23",
+        "vedic_name": "Guru"
+      }
+    },
+    "dasha_balance": {
+      "days": 20,
+      "elapsed_percentage": 5.13,
+      "months": 11,
+      "planet": "Venus",
+      "vedic_name": "Shukra",
+      "years": 18
+    },
+    "nakshatra": {
+      "id": 20,
+      "lord": "Venus",
+      "name": "Purva Ashadha",
+      "pada": 1
+    },
+    "maha_dasha": [
+      {
+        "planet": "Venus",
+        "vedic_name": "Shukra",
+        "start_date": "1995-01-01",
+        "end_date": "2013-12-22",
+        "duration_years": 18.97,
+        "is_current": false
+      },
+      {
+        "planet": "Sun",
+        "vedic_name": "Surya",
+        "start_date": "2013-12-22",
+        "end_date": "2019-12-23",
+        "duration_years": 6.0,
+        "is_current": false
+      },
+      {
+        "planet": "Moon",
+        "vedic_name": "Chandra",
+        "start_date": "2019-12-23",
+        "end_date": "2029-12-22",
+        "duration_years": 10.0,
+        "is_current": true
+      },
+      {
+        "planet": "Mars",
+        "vedic_name": "Mangal",
+        "start_date": "2029-12-22",
+        "end_date": "2036-12-22",
+        "duration_years": 7.0,
+        "is_current": false
+      },
+      {
+        "planet": "Rahu",
+        "vedic_name": "Rahu",
+        "start_date": "2036-12-22",
+        "end_date": "2054-12-23",
+        "duration_years": 18.0,
+        "is_current": false
+      },
+      {
+        "planet": "Jupiter",
+        "vedic_name": "Guru",
+        "start_date": "2054-12-23",
+        "end_date": "2070-12-23",
+        "duration_years": 16.0,
+        "is_current": false
+      },
+      {
+        "planet": "Saturn",
+        "vedic_name": "Shani",
+        "start_date": "2070-12-23",
+        "end_date": "2089-12-22",
+        "duration_years": 19.0,
+        "is_current": false
+      },
+      {
+        "planet": "Mercury",
+        "vedic_name": "Budha",
+        "start_date": "2089-12-22",
+        "end_date": "2106-12-24",
+        "duration_years": 17.0,
+        "is_current": false
+      },
+      {
+        "planet": "Ketu",
+        "vedic_name": "Ketu",
+        "start_date": "2106-12-24",
+        "end_date": "2113-12-23",
+        "duration_years": 7.0,
+        "is_current": false
+      }
+    ]
+  },
+  "meta": {
+    "mode": "sandbox"
+  }
+}
