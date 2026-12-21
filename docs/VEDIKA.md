@@ -37,6 +37,12 @@ The chat UI shows a one-time "Demo mode" notice while the relay reports
 Sandbox mode has no stream endpoint: `/api/chat/stream` answers one-shot (a single
 sentence event plus the answer event).
 
+**Before first production use:** the production JSON/stream chat shapes are taken
+from Vedika's published examples and recorded sandbox fixtures; the relay normalizes
+both flat and `{success, data}`-enveloped replies defensively. On your first go-live,
+send one live question with your key and confirm the answer renders before rolling
+the URL out.
+
 ## Errors
 
 The Worker maps Vedika failures to calm JSON the UI can show:

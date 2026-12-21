@@ -221,6 +221,25 @@ test('normalizeChatAnswer: prefers followUps and falls back to text', () => {
   assert.deepEqual(answer.sources, [{ text: 'BPHK 3.2' }]);
 });
 
+test('normalizeChatAnswer unwraps an enveloped production payload', () => {
+  const enveloped = {
+    success: true,
+    data: {
+      response: 'Enveloped answer.',
+      conversationId: 'conv_env',
+      followUps: ['Next?'],
+      sources: [{ text: 'BPHK 1.1' }],
+    },
+    billing: { charged: 1 },
+    meta: { mode: 'production' },
+  };
+  const answer = normalizeChatAnswer(enveloped);
+  assert.equal(answer.answer, 'Enveloped answer.');
+  assert.equal(answer.conversationId, 'conv_env');
+  assert.deepEqual(answer.followUps, ['Next?']);
+  assert.deepEqual(answer.sources, [{ text: 'BPHK 1.1' }]);
+});
+
 test('toCanonicalChart maps the recorded kundli + dasha into the canonical chart', () => {
   const kundli = fixture('sandbox-kundli.json').data;
   const dasha = fixture('sandbox-dasha.json').data;

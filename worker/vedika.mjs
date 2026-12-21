@@ -198,8 +198,12 @@ export async function fetchChatStream(
   );
 }
 
-/** Chat replies are flat JSON: response | answer | text, followUps | followUpSuggestions. */
-export function normalizeChatAnswer(raw = {}) {
+/** Chat replies may arrive flat or enveloped ({success, data, …}); normalize either. */
+export function normalizeChatAnswer(source = {}) {
+  const raw =
+    source && typeof source === 'object' && source.data && typeof source.data === 'object'
+      ? source.data
+      : source;
   const answer = raw.response ?? raw.answer ?? raw.text ?? '';
   return {
     answer: String(answer),

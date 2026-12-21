@@ -107,6 +107,28 @@ test('ask surfaces upstream failures instead of answering locally', async () => 
   await expect(provider.ask(REQUEST)).rejects.toThrow(/429/);
 });
 
+test('ask parses the typed error body and surfaces code with retryAfter', async () => {
+  const { impl } = recordingFetch([
+    jsonResponse({ error: 'rate_limited', detail: 'slow down', retryAfter: 37 }, 429),
+  ]);
+  const provider = createWorkerAnswerProvider({ baseUrl: '', fetchImpl: impl });
+  await expect(provider.ask(REQUEST)).rejects.toMatchObject({
+    code: 'rate_limited',
+    retryAfter: 37,
+  });
+});
+
+test('ask maps a 400 to a typed bad_request error', async () => {
+  const { impl } = recordingFetch([
+    jsonResponse({ error: 'bad_request', detail: 'latitude is required' }, 400),
+  ]);
+  const provider = createWorkerAnswerProvider({ baseUrl: '', fetchImpl: impl });
+  await expect(provider.ask(REQUEST)).rejects.toMatchObject({
+    code: 'bad_request',
+    detail: 'latitude is required',
+  });
+});
+
 test('askStream reassembles split chunks, streams the sentence and resolves the answer event', async () => {
   const reads = [
     // One sentence event split mid-JSON across two network chunks.
@@ -158,6 +180,56 @@ test('askStream mid-stream failure rejects with the partial text attached', asyn
   ).rejects.toMatchObject({ partial: 'Partial answer so far' });
   expect(seen).toEqual(['Partial answer so far']);
   expect(calls).toHaveLength(1); // no silent JSON fallback after sentences arrived
+});
+
+test('askStream does not burn a second call when the stream opens with a 429', async () => {
+  const { impl, calls } = recordingFetch([
+    jsonResponse({ error: 'rate_limited', detail: 'slow down', retryAfter: 20 }, 429),
+  ]);
+  const provider = createWorkerAnswerProvider({ baseUrl: '', fetchImpl: impl });
+  await expect(provider.askStream(REQUEST, () => {})).rejects.toMatchObject({
+    code: 'rate_limited',
+    retryAfter: 20,
+  });
+  expect(calls).toHaveLength(1); // no JSON fallback on a rate-limit
+});
+
+test('askStream still falls back to JSON when the stream opens with a 5xx', async () => {
+  const { impl, calls } = recordingFetch([
+    jsonResponse({ error: 'provider_unavailable' }, 503),
+    jsonResponse({
+      text: 'Fallback answer.',
+      provider: 'vedika',
+      conversationId: 'c10',
+      followUps: [],
+      sources: [],
+      usage: { costUsd: null },
+    }),
+  ]);
+  const provider = createWorkerAnswerProvider({ baseUrl: '', fetchImpl: impl });
+  const result = await provider.askStream(REQUEST, () => {});
+  expect(result.answer).toBe('Fallback answer.');
+  expect(calls).toHaveLength(2);
+});
+
+test('the stream fallback reuses the same idempotency key', async () => {
+  const request = { ...REQUEST, idempotencyKey: 'idem-fixed-1' };
+  const { impl, calls } = recordingFetch([
+    new Error('stream open failed'),
+    jsonResponse({
+      text: 'Fallback answer.',
+      provider: 'vedika',
+      conversationId: 'c11',
+      followUps: [],
+      sources: [],
+      usage: { costUsd: null },
+    }),
+  ]);
+  const provider = createWorkerAnswerProvider({ baseUrl: '', fetchImpl: impl });
+  await provider.askStream(request, () => {});
+  expect(calls).toHaveLength(2);
+  expect(calls[0].init.headers['idempotency-key']).toBe('idem-fixed-1');
+  expect(calls[0].init.headers['idempotency-key']).toBe(calls[1].init.headers['idempotency-key']);
 });
 
 test('askStream maps a mid-stream error event to a rejection with partial', async () => {

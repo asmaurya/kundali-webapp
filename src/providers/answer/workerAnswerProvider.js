@@ -38,6 +38,24 @@ function requestPayload(request) {
   };
 }
 
+async function typedProviderError(response, fallbackMessage) {
+  const error = new Error(fallbackMessage);
+  error.code = 'provider_unavailable';
+  try {
+    const body = await response.json();
+    if (body && typeof body === 'object') {
+      if (body.detail) error.detail = String(body.detail);
+      if (body.error) {
+        error.code = String(body.error);
+        if (body.retryAfter != null) error.retryAfter = Number(body.retryAfter) || null;
+      }
+    }
+  } catch {
+    /* non-JSON body: keep the status-based defaults */
+  }
+  return error;
+}
+
 export function createWorkerAnswerProvider({
   baseUrl = process.env.REACT_APP_API_BASE || '',
   fetchImpl = fetch,
@@ -56,7 +74,10 @@ export function createWorkerAnswerProvider({
       body: JSON.stringify(requestPayload(request)),
     });
     if (!response.ok) {
-      throw new Error(`Answer provider HTTP ${response.status}`);
+      throw await typedProviderError(
+        response,
+        `Answer provider HTTP ${response.status}`
+      );
     }
     const data = await response.json();
     return parseProviderData(data);
@@ -79,6 +100,14 @@ export function createWorkerAnswerProvider({
       return fallbackToAsk(request, onSentence);
     }
     if (!response.ok) {
+      // Charged/error classes (4xx, 429): surface the typed error; do NOT
+      // burn a second upstream call on the JSON fallback.
+      if (response.status === 400 || response.status === 401 || response.status === 403 || response.status === 429) {
+        throw await typedProviderError(
+          response,
+          `Answer provider HTTP ${response.status}`
+        );
+      }
       return fallbackToAsk(request, onSentence);
     }
     const contentType = String(

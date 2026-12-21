@@ -93,6 +93,37 @@ test('sendMessage failure leaves a calm error message, never a fake answer', asy
   expect(next.streamingId).toBeNull();
 });
 
+test('a bad-birth-details answer maps to a fix-your-details note', async () => {
+  const error = new Error('Answer provider HTTP 400');
+  error.code = 'bad_request';
+  error.detail = 'latitude is required';
+  askOracle.mockRejectedValue(error);
+  const getChat = probeChat();
+
+  await act(async () => {
+    await getChat().sendMessage('Tell me something');
+  });
+
+  const botMessage = getChat().conversations[0].messages[2];
+  expect(botMessage.text).toMatch(/birth details/i);
+  expect(botMessage.text).not.toMatch(/could not be reached/i);
+});
+
+test('a rate-limited answer maps to a wait-a-moment note', async () => {
+  const error = new Error('Answer provider HTTP 429');
+  error.code = 'rate_limited';
+  error.retryAfter = 30;
+  askOracle.mockRejectedValue(error);
+  const getChat = probeChat();
+
+  await act(async () => {
+    await getChat().sendMessage('Tell me something');
+  });
+
+  const botMessage = getChat().conversations[0].messages[2];
+  expect(botMessage.text).toMatch(/busy|wait/i);
+});
+
 test('a mid-stream failure keeps the partial answer and adds the calm note', async () => {
   askOracle.mockImplementation(async ({ onSentence }) => {
     onSentence('Partial answer so far');

@@ -38,6 +38,19 @@ const GREETING =
 const UNREACHABLE_NOTE =
   'The oracle could not be reached just now. Please try again in a moment.';
 
+const BAD_DETAILS_NOTE =
+  'Your birth details could not be used for this reading. Please check them in Birth Details and try again.';
+
+const RATE_LIMIT_NOTE =
+  'The oracle is busy just now. Please wait a moment and try again.';
+
+/** Map provider failures onto calm, honest, actionable notes. */
+function calmErrorNote(error) {
+  if (error?.code === 'bad_request') return BAD_DETAILS_NOTE;
+  if (error?.code === 'rate_limited') return RATE_LIMIT_NOTE;
+  return UNREACHABLE_NOTE;
+}
+
 let sequence = 100;
 const nextId = () => {
   sequence += 1;
@@ -311,10 +324,10 @@ export function ChatProvider({ children }) {
         }
       } catch (error) {
         const partial = error?.partial ? `${error.partial}\n\n` : '';
-        replyText = `${partial}${UNREACHABLE_NOTE}`;
+        replyText = `${partial}${calmErrorNote(error)}`;
         appendToBot((message) => ({
           ...message,
-          text: partial ? replyText : message.text + UNREACHABLE_NOTE,
+          text: partial ? replyText : message.text + calmErrorNote(error),
         }));
       } finally {
         setStreamingId(null);
