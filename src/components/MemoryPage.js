@@ -299,7 +299,7 @@ function MemoryPage({ onBack, profileId = 'self' }) {
             What I shared
           </Typography>
           <Typography sx={{ mt: 0.5, mb: 1.5, fontSize: 14, color: '#4A4560' }}>
-            Log of details sent to live astrologers from this profile.
+            Log of details shared in readings from this profile.
           </Typography>
           {shared.length === 0 && (
             <Typography sx={{ fontSize: 14, color: '#8A849E' }}>Nothing shared yet.</Typography>

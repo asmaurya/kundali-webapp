@@ -6,6 +6,8 @@
 
 import { createRemoteChartProvider } from './remoteChartProvider';
 
+export { CHART_PROVIDER_IDS } from './types';
+
 let override = null;
 
 /**

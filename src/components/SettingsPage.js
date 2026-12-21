@@ -1,7 +1,6 @@
 import React from 'react';
 import { Box, Button, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
-import TuneIcon from '@mui/icons-material/Tune';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import { useNavigate } from 'react-router-dom';
 import { useLocale } from '../i18n/LocaleContext';
@@ -71,7 +70,7 @@ function SettingsPage({ onBack }) {
           <Typography sx={{ fontWeight: 700, color: '#1E1B2E' }}>Memory</Typography>
           <Typography sx={{ mt: 0.5, fontSize: 14, color: '#4A4560' }}>
             Review remembered details used in chart readings, edit or delete them, and see what you
-            shared with live astrologers.
+            shared in readings.
           </Typography>
           <Button
             startIcon={<AutoAwesomeIcon fontSize="small" />}
@@ -79,21 +78,6 @@ function SettingsPage({ onBack }) {
             sx={{ mt: 2, textTransform: 'none', color: '#B7791F' }}
           >
             Open Memory
-          </Button>
-        </Box>
-
-        <Box className="panel" sx={{ mt: 2.5 }}>
-          <Typography sx={{ fontWeight: 700, color: '#1E1B2E' }}>LLM Lab</Typography>
-          <Typography sx={{ mt: 0.5, fontSize: 14, color: '#4A4560' }}>
-            Edit the master chat prompt, choose provider and model, capture thinking separately, and
-            tweak generation parameters.
-          </Typography>
-          <Button
-            startIcon={<TuneIcon />}
-            onClick={() => navigate('/settings/llm')}
-            sx={{ mt: 2, textTransform: 'none', color: '#5B3FA0' }}
-          >
-            Open LLM Lab
           </Button>
         </Box>
       </Box>

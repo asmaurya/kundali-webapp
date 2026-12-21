@@ -643,6 +643,17 @@
   line-height: 1.5;
 }
 
+.sandbox-note {
+  margin: 4px 0 10px;
+  padding: 8px 12px;
+  font-size: 13px;
+  color: #6b5b95;
+  background: #f4eefa;
+  border: 1px solid #e2d6f0;
+  border-radius: 8px;
+  text-align: center;
+}
+
 .suggestions {
   display: flex;
   flex-wrap: wrap;

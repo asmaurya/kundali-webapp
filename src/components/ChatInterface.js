@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Box, Button, IconButton, Tooltip, Typography } from '@mui/material';
+import { Box, IconButton, Tooltip, Typography } from '@mui/material';
 import { useLocation, useNavigate } from 'react-router-dom';
 import AttachFileIcon from '@mui/icons-material/AttachFile';
 import SendIcon from '@mui/icons-material/Send';
@@ -9,6 +9,7 @@ import HealthAndSafetyIcon from '@mui/icons-material/HealthAndSafety';
 import SpaIcon from '@mui/icons-material/Spa';
 import StarBorderIcon from '@mui/icons-material/StarBorder';
 import { ASSISTANT, useChat } from '../chatStore';
+import { health } from '../api';
 import { useLocale } from '../i18n/LocaleContext';
 import { ensureFamilySeeds, listProfiles } from '../lib/profiles';
 
@@ -32,9 +33,23 @@ function ChatInterface() {
   } = useChat();
   const [draft, setDraft] = useState('');
   const [familyChips, setFamilyChips] = useState(() => readFamilyChips());
+  const [sandboxMode, setSandboxMode] = useState(false);
   const inputRef = useRef(null);
   const requested = location.state && (location.state.astrologerId || location.state.forceNew);
   const requestedHandled = useRef(false);
+
+  // Honesty first: say so when the Worker relay runs in keyless sandbox mode.
+  useEffect(() => {
+    let cancelled = false;
+    health()
+      .then((data) => {
+        if (!cancelled && data?.mode === 'sandbox') setSandboxMode(true);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const refreshFamilyChips = useCallback(() => {
     setFamilyChips(readFamilyChips());
@@ -135,6 +150,13 @@ function ChatInterface() {
         <Box className="conversation__messages">
           <Box className="conversation__inner">
             <Box className="conversation__date">Today</Box>
+
+            {sandboxMode && (
+              <Box className="sandbox-note" role="status">
+                Demo mode: charts and answers use sample data until a Vedika key is
+                configured on the server.
+              </Box>
+            )}
 
             {active.messages.map((message, index) => (
               <Box

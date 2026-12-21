@@ -9,7 +9,7 @@ const SERVICES = [
     iconBg: '#FBEFC9',
     title: 'Remedies',
     description:
-      'Personalized and practical solutions gathered from AI and human astrologers',
+      'Personalized and practical solutions gathered from your chart readings',
     action: { label: 'Open remedies', path: '/remedies' },
   },
   {
@@ -20,14 +20,6 @@ const SERVICES = [
     description:
       'Guidance for career, relationships, well-being, and important decisions',
     action: { label: 'Start counselling', path: '/chat' },
-  },
-  {
-    id: 'live',
-    icon: '🧑',
-    iconBg: '#D9F0DC',
-    title: 'Chat with a Live Astrologer',
-    description: 'Browse verified experts, see last used, and keep private ratings',
-    action: { label: 'Open marketplace', path: '/astrologers' },
   },
   {
     id: 'reports',

@@ -163,8 +163,8 @@ export function ensureMemorySeeds(profileId = 'self') {
     addSharedLogEntry(
       {
         id: 'seed-shared-1',
-        summary: 'Shared career transition notes with Acharya Rajiv Sharma',
-        astrologerName: 'Acharya Rajiv Sharma',
+        summary: 'Shared career transition notes with Astro Chat',
+        astrologerName: 'Astro Chat',
         at: new Date(now - 8 * 86400000).toISOString(),
       },
       profileId

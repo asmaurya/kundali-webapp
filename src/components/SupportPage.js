@@ -25,7 +25,7 @@ const FAQS = [
   {
     question: 'Can I chat with a live astrologer?',
     answer:
-      'Live booking is preview-only in beta. You can open sample threads with listed astrologers; real sessions arrive after launch.',
+      'This build answers through the Vedika Jyotish assistant only. Live astrologer sessions are not part of this branch.',
   },
   {
     question: 'How do I add my family members?',

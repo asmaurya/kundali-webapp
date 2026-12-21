@@ -73,85 +73,20 @@ beforeEach(() => {
       const body = JSON.parse(init.body);
       return jsonResponse({
         text: `From the chart: gradual progress rather than a sudden breakthrough for “${body.question}”.`,
-        provider: 'test',
-        used_llm: false,
+        provider: 'vedika',
+        used_llm: true,
+        conversationId: 'test_conv_1',
+        followUps: [],
+        sources: [],
+        usage: { costUsd: 0.01 },
+        mode: 'production',
       });
     }
     if (url.includes('/api/health')) {
-      return { ok: true, async json() { return { ok: true, llm: false, places: false }; } };
-    }
-    if (url.includes('/api/admin/llm')) {
-      const body = init?.body ? JSON.parse(init.body) : {};
-      if (body.action === 'probe') {
-        return {
-          ok: true,
-          async json() {
-            return {
-              ok: true,
-              reply: { text: 'Steady skill-building.', provider: 'nvidia', used_llm: true },
-              trace: {
-                at: new Date().toISOString(),
-                ok: true,
-                provider: 'nvidia',
-                model: 'nvidia/nemotron-3.5-bolt-e4b',
-                baseUrl: 'https://integrate.api.nvidia.com/v1',
-                masterPrompt: 'Ground every answer…',
-                context: 'Lagna: Mesha',
-                question: body.question || 'probe',
-                thinking: 'Consider 10th house…',
-                output: 'Steady skill-building.',
-                usage: { promptTokens: 120, completionTokens: 40, totalTokens: 160 },
-                params: { topP: 1 },
-              },
-            };
-          },
-        };
-      }
       return {
         ok: true,
-        async json() {
-          return {
-            ok: true,
-            lab: {
-              provider: 'nvidia',
-              providerLabel: 'NVIDIA NIM',
-              providerCustom: false,
-              keyLocked: true,
-              model: 'nvidia/nemotron-3.5-bolt-e4b',
-              masterPrompt: 'Ground every answer…',
-              topP: 1,
-              frequencyPenalty: 0,
-              presencePenalty: 0,
-              maxTokens: 1024,
-              captureThinking: true,
-              showThinking: false,
-              apiKeySet: true,
-              apiKeyMasked: '•••• permanent Cloudflare secret (NVIDIA_API_KEY)',
-              apiKeyRequired: false,
-              baseUrl: 'https://integrate.api.nvidia.com/v1',
-              secretName: 'NVIDIA_API_KEY',
-              cloudflareSecretsWritable: false,
-              providers: [
-                {
-                  id: 'nvidia',
-                  label: 'NVIDIA NIM',
-                  baseUrl: 'https://integrate.api.nvidia.com/v1',
-                  secretName: 'NVIDIA_API_KEY',
-                  defaultModel: 'nvidia/nemotron-3.5-bolt-e4b',
-                  keyLocked: true,
-                  custom: false,
-                  apiKeySet: true,
-                },
-              ],
-              defaults: {
-                masterPrompt: 'Ground every answer…',
-                model: 'nvidia/nemotron-3.5-bolt-e4b',
-                provider: 'nvidia',
-              },
-            },
-            admin: 'abhishek@example.com',
-          };
-        },
+        async json() { return { ok: true, provider: 'vedika', mode: 'production' }; },
+        async text() { return JSON.stringify({ ok: true, provider: 'vedika', mode: 'production' }); },
       };
     }
     if (url.includes('/api/settings') || url.includes('/api/account')) {
@@ -159,129 +94,6 @@ beforeEach(() => {
         ok: true,
         async json() {
           return { settings: { locale: 'en' }, account: null };
-        },
-      };
-    }
-    if (url.includes('/api/admin/llm')) {
-      const body = init?.body ? JSON.parse(init.body) : {};
-      if (body.action === 'probe') {
-        return {
-          ok: true,
-          async json() {
-            return {
-              ok: true,
-              reply: { text: 'Steady skill-building.', provider: 'nvidia', used_llm: true },
-              trace: {
-                at: new Date().toISOString(),
-                ok: true,
-                provider: 'nvidia',
-                model: 'nvidia/nemotron-3.5-bolt-e4b',
-                baseUrl: 'https://integrate.api.nvidia.com/v1',
-                masterPrompt: 'Ground every answer…',
-                context: 'Lagna: Mesha',
-                question: body.question || 'probe',
-                thinking: 'Consider 10th house…',
-                output: 'Steady skill-building.',
-                usage: { promptTokens: 120, completionTokens: 40, totalTokens: 160 },
-                params: { topP: 1 },
-              },
-            };
-          },
-        };
-      }
-      return {
-        ok: true,
-        async json() {
-          return {
-            ok: true,
-            lab: {
-              masterPrompt: '',
-              provider: 'nvidia',
-              providerLabel: 'NVIDIA NIM',
-              baseUrl: 'https://integrate.api.nvidia.com/v1',
-              secretName: 'NVIDIA_API_KEY',
-              model: 'nvidia/nemotron-3.5-bolt-e4b',
-              apiKeySet: true,
-              apiKeyRequired: false,
-              keyLocked: true,
-              providerCustom: false,
-              apiKeyMasked: '•••• permanent Cloudflare secret (NVIDIA_API_KEY)',
-              cloudflareSecretsWritable: true,
-              customProviders: [],
-              topP: 1,
-              frequencyPenalty: 0,
-              presencePenalty: 0,
-              maxTokens: 512,
-              captureThinking: true,
-              showThinking: false,
-              providers: [
-                {
-                  id: 'nvidia',
-                  label: 'NVIDIA NIM',
-                  baseUrl: 'https://integrate.api.nvidia.com/v1',
-                  secretName: 'NVIDIA_API_KEY',
-                  defaultModel: 'nvidia/nemotron-3.5-bolt-e4b',
-                  apiKeySet: true,
-                },
-                {
-                  id: 'openai',
-                  label: 'OpenAI',
-                  baseUrl: 'https://api.openai.com/v1',
-                  secretName: 'OPENAI_API_KEY',
-                  defaultModel: 'gpt-4o-mini',
-                  apiKeySet: false,
-                },
-                {
-                  id: 'claude',
-                  label: 'Claude (Anthropic)',
-                  baseUrl: 'https://api.anthropic.com/v1',
-                  secretName: 'ANTHROPIC_API_KEY',
-                  defaultModel: 'claude-sonnet-4-20250514',
-                  apiKeySet: false,
-                },
-              ],
-              defaults: { masterPrompt: 'Ground every answer…', provider: 'nvidia' },
-            },
-            trace: null,
-          };
-        },
-      };
-    }
-    if (url.includes('/api/places/autocomplete')) {
-      return {
-        ok: true,
-        async json() {
-          return {
-            provider: 'nominatim',
-            predictions: [
-              {
-                placeId: 'nominatim:1',
-                description: 'Jaipur, Rajasthan, India',
-                lat: 26.91,
-                lon: 75.79,
-                countryCode: 'IN',
-                provider: 'nominatim',
-              },
-            ],
-          };
-        },
-      };
-    }
-    if (url.includes('/api/places/details')) {
-      return {
-        ok: true,
-        async json() {
-          return {
-            place: {
-              placeId: 'nominatim:1',
-              label: 'Jaipur, Rajasthan, India',
-              lat: 26.91,
-              lon: 75.79,
-              countryCode: 'IN',
-              tzOffsetHours: 5.5,
-              source: 'nominatim',
-            },
-          };
         },
       };
     }
@@ -477,11 +289,29 @@ test('family wizard keeps date/time pickers, place field, and Create chart enabl
   );
 }, 15000);
 
-test('services open dedicated reports, astrologers and remedies pages', () => {
+test('services open dedicated reports and remedies pages', () => {
   renderApp('/services');
   fireEvent.click(screen.getByText(/detailed reports/i));
   expect(screen.getByRole('heading', { name: /detailed reports/i })).toBeInTheDocument();
   expect(screen.getAllByRole('columnheader', { name: /prepared by/i }).length).toBeGreaterThan(0);
+});
+
+test('chat shows the honest demo-mode notice when the relay runs sandboxed', async () => {
+  const originalFetch = global.fetch;
+  global.fetch = jest.fn(async () => ({
+    ok: true,
+    json: async () => ({ ok: true, provider: 'vedika', mode: 'sandbox' }),
+    text: async () =>
+      JSON.stringify({ ok: true, provider: 'vedika', mode: 'sandbox' }),
+  }));
+  try {
+    renderApp('/chat');
+    await waitFor(() => {
+      expect(screen.getByRole('status')).toHaveTextContent(/demo mode/i);
+    });
+  } finally {
+    global.fetch = originalFetch;
+  }
 });
 
 test('chat composer exposes family context chips', () => {

@@ -118,7 +118,7 @@ function ReportsPage({ onBack }) {
           Detailed Reports
         </Typography>
         <Typography sx={{ mt: 0.5, fontSize: 15, color: '#3A3550' }}>
-          Readings prepared in chat by AI or human astrologers. Print Kundali from the chart page.
+          Readings prepared in chat by the Vedika assistant. Print Kundali from the chart page.
         </Typography>
 
         <Box sx={{ mt: 3, display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'center' }}>
