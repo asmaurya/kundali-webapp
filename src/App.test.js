@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent, within, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, within, waitFor, cleanup } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { ThemeProvider } from '@mui/material/styles';
 import App from './App';
@@ -301,19 +301,53 @@ test('homepage renders the chat workspace with a composer and no duplicate chat 
   expect(screen.queryByRole('complementary', { name: /chat history/i })).not.toBeInTheDocument();
 });
 
-test('side panel lists recent chats and every astrologer', () => {
+test('side panel lists recent chats with no persona marketplace', () => {
+  const { saveConversations } = require('./betaSession');
+  saveConversations([
+    {
+      id: 't1',
+      astrologerId: 'rajiv',
+      title: 'Career transition guidance',
+      updated: 'Just now',
+      messages: [
+        { role: 'user', text: 'I am feeling stuck in my career.' },
+        { role: 'bot', text: 'Steady progress phase.' },
+      ],
+    },
+    {
+      id: 't2',
+      astrologerId: 'astro-chat',
+      title: 'Marriage compatibility',
+      updated: 'Yesterday',
+      messages: [
+        { role: 'user', text: 'How compatible am I with a Capricorn moon sign?' },
+        { role: 'bot', text: 'Opposite-sign pairing.' },
+      ],
+    },
+  ]);
   renderApp('/chat');
   const nav = openSidePanel();
   expect(within(nav).getByText('Career transition guidance')).toBeInTheDocument();
   expect(within(nav).getByText('Marriage compatibility')).toBeInTheDocument();
-  expect(within(nav).getByText('Weekly horoscope')).toBeInTheDocument();
-  expect(within(nav).getByText('Chart-based guidance')).toBeInTheDocument();
-  expect(within(nav).getByText('Acharya Rajiv Sharma')).toBeInTheDocument();
-  expect(within(nav).getByText('Acharya Meera Verma')).toBeInTheDocument();
-  expect(within(nav).getByText('Acharya Vikram Joshi')).toBeInTheDocument();
+  // Legacy persona ids migrated to the single assistant; no Acharya remains.
+  expect(within(nav).queryByText(/acharya/i)).not.toBeInTheDocument();
 });
 
 test('picking a recent chat in the side panel opens it in the workspace', () => {
+  const { saveConversations } = require('./betaSession');
+  saveConversations([
+    {
+      id: 't2',
+      astrologerId: 'astro-chat',
+      title: 'Marriage compatibility',
+      updated: 'Yesterday',
+      messages: [
+        { role: 'bot', text: 'Namaste. Your chart is ready.' },
+        { role: 'user', text: 'How compatible am I with a Capricorn moon sign?' },
+        { role: 'bot', text: 'Opposite-sign pairing.' },
+      ],
+    },
+  ]);
   renderApp('/chat');
   const nav = openSidePanel();
   fireEvent.click(within(nav).getByText('Marriage compatibility'));
@@ -364,28 +398,12 @@ test('the account block with a logout option sits at the bottom of the side pane
 });
 
 test('side panel is available on every page', () => {
-  ['/services', '/family', '/kundali', '/subscription', '/support', '/reports', '/astrologers', '/remedies', '/settings'].forEach((path) => {
+  ['/services', '/family', '/kundali', '/subscription', '/support', '/reports', '/remedies', '/settings'].forEach((path) => {
     const { unmount } = renderApp(path);
     expect(screen.getByLabelText(/open navigation/i)).toBeInTheDocument();
     unmount();
   });
 });
-
-test('settings links to LLM Lab and the lab page loads', async () => {
-  renderApp('/settings');
-  expect(screen.getByRole('heading', { name: /settings/i })).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: /open llm lab/i }));
-  await waitFor(
-    () => {
-      expect(screen.getByRole('heading', { name: /^llm lab$/i })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /save llm settings/i })).toBeInTheDocument();
-    },
-    { timeout: 10000 }
-  );
-  expect(screen.getByRole('button', { name: /reset defaults/i })).toBeInTheDocument();
-  expect(screen.getByRole('heading', { name: /llm console/i })).toBeInTheDocument();
-  expect(screen.queryByRole('complementary', { name: /chat history/i })).not.toBeInTheDocument();
-}, 15000);
 
 test('memory page is reachable from header spark and lists remembered details', () => {
   renderApp('/chat');
@@ -415,16 +433,6 @@ test('kundali page back link returns to the chat home page', () => {
   renderApp('/kundali');
   fireEvent.click(screen.getByRole('button', { name: /back to home/i }));
   expect(screen.getByPlaceholderText(/ask about your chart/i)).toBeInTheDocument();
-});
-
-test('picking a live astrologer in the side panel opens their conversation', () => {
-  renderApp('/chat');
-  const nav = openSidePanel();
-  fireEvent.click(within(nav).getByText('Acharya Rajiv Sharma'));
-  const region = conversation();
-  expect(within(region).getByText('Acharya Rajiv Sharma')).toBeInTheDocument();
-  expect(within(region).getByRole('button', { name: /book live session/i })).toBeInTheDocument();
-  expect(within(region).getAllByText(/namaste/i).length).toBeGreaterThan(0);
 });
 
 test('family page can start adding a member with a relation', () => {
@@ -615,30 +623,16 @@ test('settings page can switch language to Hindi', async () => {
 });
 
 test(
-  'LLM lab is reachable from settings',
-  async () => {
+  'removed admin routes fall through instead of rendering a page',
+  () => {
     renderApp('/settings/llm');
-    await waitFor(
-      () => {
-        expect(screen.getByRole('heading', { name: /^llm lab$/i })).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: /save llm settings/i })).toBeInTheDocument();
-      },
-      { timeout: 10000 }
-    );
-    expect(screen.getByRole('button', { name: /reset defaults/i })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /llm console/i })).toBeInTheDocument();
-  },
-  15000
+    // Onboarded session: the catch-all redirect lands on the chat workspace.
+    expect(screen.getByPlaceholderText(/ask about your chart/i)).toBeInTheDocument();
+    cleanup();
+    renderApp('/astrologers');
+    expect(screen.getByPlaceholderText(/ask about your chart/i)).toBeInTheDocument();
+  }
 );
-
-test('astrologers marketplace shows recommendations tab and topic filters', () => {
-  renderApp('/astrologers');
-  expect(screen.getByRole('heading', { name: /chat with an astrologer/i })).toBeInTheDocument();
-  expect(screen.getByRole('tab', { name: /recommendations/i })).toBeInTheDocument();
-  const topicFilters = screen.getByRole('group', { name: /topic filter/i });
-  expect(within(topicFilters).getByRole('button', { name: /^career$/i })).toBeInTheDocument();
-  expect(screen.getByPlaceholderText(/search jyotish/i)).toBeInTheDocument();
-});
 
 test('kundali page shows the North Indian diamond chart when a chart exists', () => {
   const vedikaChart = require('./lib/__fixtures__/vedikaChart.json');

@@ -12,8 +12,7 @@ import AddCommentIcon from '@mui/icons-material/AddComment';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import KeyboardDoubleArrowRightIcon from '@mui/icons-material/KeyboardDoubleArrowRight';
 import LogoutIcon from '@mui/icons-material/Logout';
-import VerifiedIcon from '@mui/icons-material/Verified';
-import { ASTROLOGERS, useChat } from '../chatStore';
+import { ASSISTANT, useChat } from '../chatStore';
 import { useLocale } from '../i18n/LocaleContext';
 import { countActiveMemory } from '../lib/memoryStore';
 
@@ -53,18 +52,7 @@ function SidePanel({
     onNavigate('/chat');
   };
 
-  const openAstrologer = (astrologerId) => {
-    const existing = conversations.find((item) => item.astrologerId === astrologerId);
-    if (existing) {
-      openChat(existing.id);
-    } else {
-      startChat(astrologerId);
-      onNavigate('/chat');
-    }
-  };
-
   const recent = conversations.slice(0, 3);
-  const astrologerList = Object.values(ASTROLOGERS);
   const memoryCount = countActiveMemory('self');
 
   if (!expanded) {
@@ -157,7 +145,7 @@ function SidePanel({
           variant="contained"
           startIcon={<AddCommentIcon fontSize="small" />}
           onClick={() => {
-            startChat('astro-chat');
+            startChat();
             onNavigate('/chat');
           }}
           sx={{ bgcolor: '#6B4FA0', '&:hover': { bgcolor: '#5B3FA0' } }}
@@ -169,7 +157,7 @@ function SidePanel({
       <Box className="side-panel__scroll">
         <Box className="side-panel__section">{t('recentChats')}</Box>
         {recent.map((conversation) => {
-          const astrologer = ASTROLOGERS[conversation.astrologerId];
+          const astrologer = ASSISTANT;
           return (
             <button
               type="button"
@@ -192,36 +180,6 @@ function SidePanel({
             </button>
           );
         })}
-
-        <Box className="side-panel__section">{t('astrologers')}</Box>
-        {astrologerList.map((astrologer) => (
-          <button
-            type="button"
-            key={astrologer.id}
-            className="side-panel__astrologer"
-            onClick={() => openAstrologer(astrologer.id)}
-          >
-            <Box
-              className="side-panel__chat-avatar"
-              style={{ backgroundColor: astrologer.tint, color: astrologer.accent, borderColor: `${astrologer.accent}33` }}
-            >
-              {astrologer.initials}
-            </Box>
-            <Box sx={{ minWidth: 0 }}>
-              <Box className="side-panel__chat-title" style={{ color: astrologer.accent }}>
-                {astrologer.name}
-                {astrologer.type === 'live' && (
-                  <VerifiedIcon sx={{ ml: 0.5, fontSize: 14, color: '#6B4FA0', verticalAlign: '-2px' }} />
-                )}
-              </Box>
-              <Box className="side-panel__chat-meta">{astrologer.speciality}</Box>
-            </Box>
-            <Box
-              component="span"
-              className={`presence-dot${astrologer.online ? ' presence-dot--online' : ''}`}
-            />
-          </button>
-        ))}
 
         <Box className="side-panel__section">{t('navMemory')}</Box>
         <button

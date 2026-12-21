@@ -17,10 +17,8 @@ import KundaliChartPage from './components/KundaliChartPage';
 import SubscriptionPage from './components/SubscriptionPage';
 import SupportPage from './components/SupportPage';
 import SettingsPage from './components/SettingsPage';
-import LlmLabPage from './components/LlmLabPage';
 import MemoryPage from './components/MemoryPage';
 import ReportsPage from './components/ReportsPage';
-import AstrologersPage from './components/AstrologersPage';
 import RemediesPage from './components/RemediesPage';
 import LowBalanceBanner from './components/LowBalanceBanner';
 import { ChatProvider, useChat } from './chatStore';
@@ -75,7 +73,7 @@ function AppShell() {
   const isDesktop = useMediaQuery(theme.breakpoints.up('md'));
   const location = useLocation();
   const navigate = useNavigate();
-  const { startChat, resetToDemo } = useChat();
+  const { startChat, resetChats } = useChat();
   const { t } = useLocale();
   const [expanded, setExpanded] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -112,9 +110,7 @@ function AppShell() {
       '/subscription': t('navSubscription'),
       '/support': t('navSupport'),
       '/settings': t('navSettings'),
-      '/settings/llm': 'LLM Lab',
       '/reports': 'Detailed Reports',
-      '/astrologers': 'Astrologers',
       '/remedies': 'Remedies',
     }),
     [t]
@@ -175,13 +171,13 @@ function AppShell() {
 
   const handleLogout = useCallback(() => {
     clearBetaSession();
-    resetToDemo();
+    resetChats();
     setSession(null);
     setOnboarded(false);
     setDrawerOpen(false);
     setExpanded(false);
     navigate('/splash', { replace: true });
-  }, [navigate, resetToDemo]);
+  }, [navigate, resetChats]);
 
   const handleInviteSuccess = useCallback(
     async ({ email, inviteCode }) => {
@@ -225,14 +221,14 @@ function AppShell() {
       if (current) {
         pushRemoteAccount(current, buildAccountSnapshot());
       }
-      startChat('astro-chat');
+      startChat();
       navigate('/chat', { replace: true });
     },
     [navigate, startChat]
   );
 
   const handleNewChat = () => {
-    startChat('astro-chat');
+    startChat();
     navigate('/chat');
     setDrawerOpen(false);
   };
@@ -379,14 +375,6 @@ function AppShell() {
               }
             />
             <Route
-              path="/settings/llm"
-              element={
-                <RequireOnboarding>
-                  <LlmLabPage onBack={() => navigate('/settings')} />
-                </RequireOnboarding>
-              }
-            />
-            <Route
               path="/memory"
               element={
                 <RequireOnboarding>
@@ -399,17 +387,6 @@ function AppShell() {
               element={
                 <RequireOnboarding>
                   <ReportsPage onBack={() => navigate('/services')} />
-                </RequireOnboarding>
-              }
-            />
-            <Route
-              path="/astrologers"
-              element={
-                <RequireOnboarding>
-                  <AstrologersPage
-                    onBack={() => navigate('/services')}
-                    onOpenChat={() => navigate('/chat')}
-                  />
                 </RequireOnboarding>
               }
             />

@@ -3,13 +3,12 @@ import { Box, Button, IconButton, Tooltip, Typography } from '@mui/material';
 import { useLocation, useNavigate } from 'react-router-dom';
 import AttachFileIcon from '@mui/icons-material/AttachFile';
 import SendIcon from '@mui/icons-material/Send';
-import VerifiedIcon from '@mui/icons-material/Verified';
 import WorkIcon from '@mui/icons-material/Work';
 import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder';
 import HealthAndSafetyIcon from '@mui/icons-material/HealthAndSafety';
 import SpaIcon from '@mui/icons-material/Spa';
 import StarBorderIcon from '@mui/icons-material/StarBorder';
-import { ASTROLOGERS, useChat } from '../chatStore';
+import { ASSISTANT, useChat } from '../chatStore';
 import { useLocale } from '../i18n/LocaleContext';
 import { ensureFamilySeeds, listProfiles } from '../lib/profiles';
 
@@ -22,11 +21,19 @@ function ChatInterface() {
   const location = useLocation();
   const navigate = useNavigate();
   const { t } = useLocale();
-  const { conversations, active, openConversation, startChat, sendMessage } = useChat();
+  const {
+    conversations,
+    active,
+    openConversation,
+    startChat,
+    sendMessage,
+    streamingId,
+    followUpsFor,
+  } = useChat();
   const [draft, setDraft] = useState('');
   const [familyChips, setFamilyChips] = useState(() => readFamilyChips());
   const inputRef = useRef(null);
-  const requested = location.state && location.state.astrologerId;
+  const requested = location.state && (location.state.astrologerId || location.state.forceNew);
   const requestedHandled = useRef(false);
 
   const refreshFamilyChips = useCallback(() => {
@@ -61,15 +68,26 @@ function ChatInterface() {
   useEffect(() => {
     if (!requested || requestedHandled.current) return;
     requestedHandled.current = true;
-    const existing = conversations.find((item) => item.astrologerId === requested);
-    if (existing) {
-      openConversation(existing.id);
+    if (location.state.forceNew) {
+      // Seeded question (e.g. "ask about this dasha"): fresh conversation
+      // with the context prefix baked in.
+      startChat(ASSISTANT.id, {
+        lockedPrefix: location.state.lockedPrefix || '',
+        title: location.state.title || 'New chat',
+      });
     } else {
-      startChat(requested);
+      const existing = conversations.find((item) => item.astrologerId === ASSISTANT.id);
+      if (existing) {
+        openConversation(existing.id);
+      } else {
+        startChat(ASSISTANT.id);
+      }
     }
-  }, [requested, conversations, openConversation, startChat]);
+  }, [requested, conversations, openConversation, startChat, location.state]);
 
-  const astrologer = ASTROLOGERS[active.astrologerId] || ASTROLOGERS['astro-chat'];
+  const astrologer = ASSISTANT;
+  const isStreamingThis = streamingId === active.id;
+  const followUps = followUpsFor(active.id);
 
   const submit = (event) => {
     event.preventDefault();
@@ -102,30 +120,16 @@ function ChatInterface() {
         <header className="conversation__header">
           <span className="conversation__avatar">{astrologer.initials}</span>
           <Box sx={{ minWidth: 0 }}>
-            <Box className="conversation__name">
-              {astrologer.name}
-              {astrologer.type === 'live' && (
-                <VerifiedIcon sx={{ ml: 0.5, fontSize: 15, color: '#6B4FA0', verticalAlign: '-2px' }} />
-              )}
-            </Box>
+            <Box className="conversation__name">{astrologer.name}</Box>
             <Box className="conversation__status">
               <span
-                className={`presence-dot${astrologer.online ? ' presence-dot--online' : ''}`}
+                className="presence-dot presence-dot--online"
                 style={{ display: 'inline-block', marginRight: 6, verticalAlign: '1px' }}
                 aria-hidden="true"
               />
-              {astrologer.online ? 'Online' : 'Offline'} · {astrologer.speciality}
+              {isStreamingThis ? 'Reading your chart…' : `Online · ${astrologer.speciality}`}
             </Box>
           </Box>
-
-          {astrologer.type === 'live' && (
-            <Box className="conversation__actions">
-              <Box className="conversation__price">{astrologer.price}</Box>
-              <Button variant="contained" size="small" disabled={!astrologer.online}>
-                Book live session
-              </Button>
-            </Box>
-          )}
         </header>
 
         <Box className="conversation__messages">
@@ -147,6 +151,22 @@ function ChatInterface() {
                       {line}
                     </React.Fragment>
                   ))}
+                  {isStreamingThis && message === active.messages[active.messages.length - 1] && !message.text && (
+                    <Box component="span" className="msg__typing" aria-label="Assistant is typing">
+                      <span />
+                      <span />
+                      <span />
+                    </Box>
+                  )}
+                  {message.role === 'bot' && Array.isArray(message.sources) && message.sources.length > 0 && (
+                    <Box className="msg__sources" aria-label="Answer sources">
+                      {message.sources.map((source, sourceIndex) => (
+                        <Typography key={sourceIndex} className="msg__source-line">
+                          Based on: {source.text || source.title || source.name}
+                        </Typography>
+                      ))}
+                    </Box>
+                  )}
                 </Box>
               </Box>
             ))}
@@ -154,10 +174,22 @@ function ChatInterface() {
         </Box>
 
         <Box className="composer-wrap">
-          <Box
-            className="composer-context"
-            aria-label="Add context to your question"
-          >
+          <Box className="composer-context" aria-label="Add context to your question">
+            {followUps.length > 0 && (
+              <Box className="composer-context__row" aria-label="Suggested follow-up questions">
+                <Typography className="composer-context__label">Next</Typography>
+                {followUps.map((followUp) => (
+                  <button
+                    type="button"
+                    key={followUp}
+                    className="suggestion"
+                    onClick={() => insertTopic(followUp)}
+                  >
+                    {followUp}
+                  </button>
+                ))}
+              </Box>
+            )}
             <Box className="composer-context__row">
               <Typography className="composer-context__label">Topics</Typography>
               {SUGGESTIONS.map(({ label, icon: Icon }) => (
@@ -229,7 +261,8 @@ function ChatInterface() {
             </button>
           </form>
           <Typography className="composer-note">
-            Tap a family name to include their chart in context. Astro Chat can make mistakes.
+            Answers are computed by Vedika from your birth chart. Tap a family name to mention
+            them in your question. Astro Chat can make mistakes.
           </Typography>
         </Box>
       </section>
