@@ -26,13 +26,17 @@ export function createRemoteChartProvider({
 
   return {
     id: CHART_PROVIDER_IDS.vedikaWorker,
-    async computeNatal(birth) {
+    async computeNatal(birth, auth) {
       const response = await fetchImpl(
         chartUrl,
         {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ birth }),
+          body: JSON.stringify({
+            birth,
+            email: auth?.email || '',
+            inviteCode: auth?.inviteCode || '',
+          }),
         },
         timeoutMs
       );

@@ -34,6 +34,26 @@ test('askWithPrivacy anonymises names before the provider sees the question', as
   expect(seen[0].conversationId).toBe('c1');
 });
 
+test('askWithPrivacy forwards the beta session auth alongside the question', async () => {
+  const seen = [];
+  const provider = {
+    id: 'spy',
+    ask: async (request) => {
+      seen.push(request);
+      return { answer: 'ok', provider: 'vedika', usage: null, conversationId: 'c1', followUps: [], sources: [] };
+    },
+  };
+  await askWithPrivacy({
+    question: 'Q',
+    locale: 'en',
+    birth: { date: '1990-05-15', time: '10:30', place: 'Mumbai, India', lat: 19.07, lon: 72.87, tzOffsetHours: 5.5 },
+    auth: { email: 'abhishek@example.com', inviteCode: 'KUNDALI-BETA' },
+    provider,
+  });
+  expect(seen[0].email).toBe('abhishek@example.com');
+  expect(seen[0].inviteCode).toBe('KUNDALI-BETA');
+});
+
 test('askWithPrivacy mints a fresh idempotency key for every question', async () => {
   const seen = [];
   const provider = {

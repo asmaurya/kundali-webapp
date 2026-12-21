@@ -63,6 +63,13 @@ including for future training (see vedika.io/security). That is why the anonymis
 layer stays in front of every question. Birth date, time and place are required for
 computation and are sent as-is.
 
+**Trust boundary, stated plainly:** profile-name anonymisation runs in the **browser**
+(the Worker cannot know your family's names). The Worker adds a server-side scrub of
+email addresses and phone numbers as defense-in-depth, but any other name you type
+into a question ("my manager Priya Sharma…") does reach Vedika — don't put names into
+a question you don't want stored. The relay routes require the beta session and send
+no CORS headers, so third-party websites cannot drive your Vedika wallet.
+
 ## Known limitation
 
 The Vedika query takes **one birth per question**. Family members' charts are not

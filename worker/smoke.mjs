@@ -33,11 +33,12 @@ async function check(name, fn) {
 }
 
 async function post(path, body, headers = {}) {
+  const session = { email: 'smoke@example.com', inviteCode: 'KUNDALI-BETA' };
   const response = await worker.fetch(
     new Request(`${BASE}${path}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', ...headers },
-      body: JSON.stringify(body),
+      body: JSON.stringify({ ...session, ...body }),
     }),
     {}
   );

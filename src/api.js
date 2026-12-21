@@ -1,4 +1,4 @@
-import { BETA_INVITE_CODE, buildAccountSnapshot, getBirthDetails } from './betaSession';
+import { BETA_INVITE_CODE, buildAccountSnapshot, getBirthDetails, getSession } from './betaSession';
 import {
   askWithPrivacy,
   getChartProvider,
@@ -16,10 +16,17 @@ async function readJson(response) {
 
 /**
  * Compute a natal chart via the active ChartProvider (Worker -> Vedika).
+ * The Worker requires the beta session on every relay route.
  */
 export async function createChart(birthDetails) {
   const provider = getChartProvider();
-  const chart = await Promise.resolve(provider.computeNatal(birthDetails));
+  const session = getSession();
+  const chart = await Promise.resolve(
+    provider.computeNatal(birthDetails, {
+      email: session?.email || '',
+      inviteCode: session?.inviteCode || BETA_INVITE_CODE,
+    })
+  );
   try {
     getUsageMeter().recordChart({
       provider: chart?.provenance?.provider || provider.id,
@@ -43,12 +50,17 @@ export async function askOracle({
   onSentence,
 }) {
   const birth = getBirthDetails();
+  const session = getSession();
   const result = await askWithPrivacy({
     question,
     locale,
     birth,
     conversationId,
     people,
+    auth: {
+      email: session?.email || '',
+      inviteCode: session?.inviteCode || BETA_INVITE_CODE,
+    },
     onSentence,
   });
 

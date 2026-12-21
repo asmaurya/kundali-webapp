@@ -15,6 +15,7 @@ import {
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { buildSecondaryViews } from '../lib/chartViews';
 import { planetLabel } from '../lib/grahaMeta';
+import { getSession } from '../betaSession';
 import NorthIndianChart from './NorthIndianChart';
 import PlanetGlyph from './PlanetGlyph';
 
@@ -77,10 +78,13 @@ function TableView({ rows, columns }) {
 }
 
 async function fetchSwissGochara(view) {
+  const session = getSession();
   const response = await fetch('/api/gochara', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({
+      email: session?.email || '',
+      inviteCode: session?.inviteCode || '',
       lat: view.lat,
       lon: view.lon,
       tzOffsetHours: view.tzOffsetHours,

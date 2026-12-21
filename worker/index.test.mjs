@@ -21,10 +21,14 @@ const BIRTH = {
 };
 
 /** Route fetches through the Worker with a stubbed platform fetch. */
-async function call(path, { method = 'POST', body, headers } = {}) {
+async function call(path, { method = 'POST', body, headers, auth = true } = {}) {
   const url = `https://kundali-webapp.test${path}`;
   const init = { method, headers: { 'content-type': 'application/json', ...headers } };
-  if (body !== undefined) init.body = JSON.stringify(body);
+  if (body !== undefined) {
+    init.body = JSON.stringify(
+      auth ? { email: 'tester@example.com', inviteCode: 'KUNDALI-BETA', ...body } : body
+    );
+  }
   return worker.fetch(new Request(url, init), {});
 }
 
@@ -205,7 +209,7 @@ test('POST /api/chat/stream (production) relays clause events and the completed 
     new Request('https://kundali-webapp.test/api/chat/stream', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ question: 'How is my career?', birth: BIRTH }),
+      body: JSON.stringify({ email: 'tester@example.com', inviteCode: 'KUNDALI-BETA', question: 'How is my career?', birth: BIRTH }),
     }),
     prodEnv
   );
@@ -247,7 +251,7 @@ test('POST /api/chat/stream (production) maps an early stream error to an error 
     new Request('https://kundali-webapp.test/api/chat/stream', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ question: 'Q', birth: BIRTH }),
+      body: JSON.stringify({ email: 'tester@example.com', inviteCode: 'KUNDALI-BETA', question: 'Q', birth: BIRTH }),
     }),
     prodEnv
   );
@@ -269,7 +273,7 @@ test('POST /api/chat/stream (production) surfaces a failed stream open as JSON s
     new Request('https://kundali-webapp.test/api/chat/stream', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ question: 'Q', birth: BIRTH }),
+      body: JSON.stringify({ email: 'tester@example.com', inviteCode: 'KUNDALI-BETA', question: 'Q', birth: BIRTH }),
     }),
     prodEnv
   );
@@ -290,4 +294,43 @@ test('GET /api/health reports the vedika provider and sandbox mode', async () =>
 test('POST /api/admin/llm is gone (404)', async () => {
   const response = await call('/api/admin/llm', { body: { action: 'get' } });
   assert.equal(response.status, 404);
+});
+
+test('relay routes reject callers without a beta session', async () => {
+  const calls = stubVedika([]); // no upstream call may happen
+  for (const path of ['/api/chart', '/api/gochara', '/api/chat', '/api/chat/stream']) {
+    const response = await call(path, {
+      auth: false,
+      body: { question: 'How is my career?', birth: BIRTH, lat: 19.07, lon: 72.87, tzOffsetHours: 5.5 },
+    });
+    assert.equal(response.status, 401, `${path} must require the beta session`);
+  }
+  assert.equal(calls.length, 0);
+});
+
+test('relay responses carry no CORS allow-origin header (same-origin app)', async () => {
+  stubVedika([
+    ['/sandbox/kundli', fixture('sandbox-kundli.json')],
+    ['/sandbox/dasha', fixture('sandbox-dasha.json')],
+  ]);
+  const response = await call('/api/chart', { body: { birth: BIRTH } });
+  assert.equal(response.headers.get('access-control-allow-origin'), null);
+});
+
+test('POST /api/chat scrubs emails and phones before Vedika sees the question', async () => {
+  const calls = stubVedika([['/sandbox/chat/ask', fixture('sandbox-chat.json')]]);
+  const response = await call('/api/chat', {
+    body: {
+      question:
+        'My manager wrote from priya.sharma@example.com to call +91 98765 43210 about my career',
+      locale: 'en',
+      birth: BIRTH,
+    },
+  });
+  assert.equal(response.status, 200);
+  const sent = JSON.parse(calls[0].init.body);
+  assert.equal(sent.question.includes('priya.sharma@example.com'), false);
+  assert.match(sent.question, /\[email\]/);
+  assert.equal(sent.question.includes('98765'), false);
+  assert.match(sent.question, /\[phone\]/);
 });

@@ -98,6 +98,8 @@ test('ask posts the Vedika chat body and normalizes the reply', async () => {
     birth: BIRTH,
     conversationId: 'conv_1',
     anonymousId: 'anon-9',
+    email: '',
+    inviteCode: '',
   });
 });
 

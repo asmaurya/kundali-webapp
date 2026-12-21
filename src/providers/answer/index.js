@@ -38,6 +38,7 @@ export async function askWithPrivacy({
   birth,
   conversationId,
   people = {},
+  auth,
   onSentence,
   provider = getAnswerProvider(),
 }) {
@@ -49,6 +50,8 @@ export async function askWithPrivacy({
     birth,
     conversationId,
     anonymousId: makeAnonymousRequestId(),
+    email: auth?.email || '',
+    inviteCode: auth?.inviteCode || '',
     idempotencyKey: mintIdempotencyKey(),
   };
 

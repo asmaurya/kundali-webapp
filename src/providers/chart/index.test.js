@@ -32,7 +32,7 @@ test('no env knob swaps the chart provider away from Vedika', () => {
   expect(getChartProvider().id).toBe('vedika-worker');
 });
 
-test('computeNatal posts the birth to the same-origin /api/chart and returns the chart', async () => {
+test('computeNatal posts the birth and the beta session to the same-origin /api/chart', async () => {
   const calls = [];
   const provider = getChartProvider();
   const originalFetch = global.fetch;
@@ -45,11 +45,18 @@ test('computeNatal posts the birth to the same-origin /api/chart and returns the
     };
   });
   try {
-    const chart = await provider.computeNatal(BIRTH);
+    const chart = await provider.computeNatal(BIRTH, {
+      email: 'abhishek@example.com',
+      inviteCode: 'KUNDALI-BETA',
+    });
     expect(chart.provenance.provider).toBe('vedika');
     expect(calls).toHaveLength(1);
     expect(calls[0].url).toBe('/api/chart');
-    expect(JSON.parse(calls[0].init.body)).toEqual({ birth: BIRTH });
+    expect(JSON.parse(calls[0].init.body)).toEqual({
+      birth: BIRTH,
+      email: 'abhishek@example.com',
+      inviteCode: 'KUNDALI-BETA',
+    });
   } finally {
     global.fetch = originalFetch;
   }

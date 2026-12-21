@@ -35,6 +35,8 @@ function requestPayload(request) {
     birth: request.birth || null,
     conversationId: request.conversationId || null,
     anonymousId: request.anonymousId || '',
+    email: request.email || '',
+    inviteCode: request.inviteCode || '',
   };
 }
 

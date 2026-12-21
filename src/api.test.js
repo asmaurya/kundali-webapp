@@ -16,8 +16,10 @@ afterEach(() => {
   clearBetaSession();
 });
 
-test('askOracle sends the stored birth and conversation id to the provider', async () => {
+test('askOracle sends the stored birth, conversation id and beta session to the provider', async () => {
   saveBirthDetails(BIRTH);
+  const { saveSession } = require('./betaSession');
+  saveSession({ email: 'abhishek@example.com', inviteCode: 'KUNDALI-BETA' });
   const seen = [];
   setAnswerProvider({
     id: 'spy',
@@ -43,6 +45,8 @@ test('askOracle sends the stored birth and conversation id to the provider', asy
 
   expect(seen).toHaveLength(1);
   expect(seen[0].birth).toEqual(BIRTH);
+  expect(seen[0].email).toBe('abhishek@example.com');
+  expect(seen[0].inviteCode).toBe('KUNDALI-BETA');
   expect(seen[0].conversationId).toBe('conv_41');
   expect(seen[0].question).toBe('How is my career?');
 

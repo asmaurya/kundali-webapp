@@ -37,11 +37,20 @@ function json(data, status = 200) {
     headers: {
       'content-type': 'application/json; charset=utf-8',
       'cache-control': 'no-store',
-      'access-control-allow-origin': '*',
-      'access-control-allow-headers': 'content-type, idempotency-key',
-      'access-control-allow-methods': 'POST, OPTIONS, GET',
     },
   });
+}
+
+/**
+ * The relay drives a per-call-billed Vedika account: every relay route
+ * requires the beta session (email + invite code), and responses carry no
+ * CORS headers — the app is served from this same origin.
+ */
+async function requireBeta(request, env) {
+  const body = await request.json().catch(() => null);
+  const email = authorizeBeta(body, env);
+  if (!email) return { body: null, denied: json({ error: 'unauthorized' }, 401) };
+  return { body, denied: null };
 }
 
 function crisisReply(locale) {
@@ -89,7 +98,8 @@ function vedikaErrorResponse(error) {
 // ---------------------------------------------------------------------------
 
 async function handleChart(request, env) {
-  const body = await request.json().catch(() => null);
+  const { body, denied } = await requireBeta(request, env);
+  if (denied) return denied;
   const birth = body?.birth || body;
   if (!birth || typeof birth !== 'object') {
     return json({ error: 'bad_request', detail: 'Birth details are required.' }, 400);
@@ -108,7 +118,8 @@ async function handleChart(request, env) {
 }
 
 async function handleGochara(request, env) {
-  const body = await request.json().catch(() => null);
+  const { body, denied } = await requireBeta(request, env);
+  if (denied) return denied;
   const lat = Number(body?.lat);
   const lon = Number(body?.lon);
   if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
@@ -139,8 +150,24 @@ function chatRequestBody(body) {
   return { question, locale };
 }
 
+/**
+ * Defense-in-depth for the browser-side anonymiser: the Worker cannot know
+ * profile names, but it can strip obvious contact identifiers from any
+ * question before the text reaches Vedika (which stores chats, including
+ * for training).
+ */
+const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
+const PHONE_RE = /(\+?\d[\d\s().-]{7,}\d)/g;
+
+function scrubQuestion(text) {
+  return String(text || '')
+    .replace(EMAIL_RE, '[email]')
+    .replace(PHONE_RE, '[phone]');
+}
+
 async function handleChat(request, env) {
-  const body = await request.json().catch(() => null);
+  const { body, denied } = await requireBeta(request, env);
+  if (denied) return denied;
   const { question, locale } = chatRequestBody(body);
   if (!question) {
     return json({ error: 'question is required' }, 400);
@@ -152,7 +179,7 @@ async function handleChat(request, env) {
     const raw = await fetchChat(
       env,
       {
-        question,
+        question: scrubQuestion(question),
         birth: body?.birth,
         conversationId: body?.conversationId,
         language: locale,
@@ -198,7 +225,6 @@ function sseResponse(stream) {
     headers: {
       'content-type': 'text/event-stream; charset=utf-8',
       'cache-control': 'no-store',
-      'access-control-allow-origin': '*',
       'x-accel-buffering': 'no',
     },
   });
@@ -317,7 +343,8 @@ async function pumpVedikaStream(upstream, enqueue) {
 }
 
 async function handleChatStream(request, env) {
-  const body = await request.json().catch(() => null);
+  const { body, denied } = await requireBeta(request, env);
+  if (denied) return denied;
   const { question, locale } = chatRequestBody(body);
   if (!question) {
     return json({ error: 'question is required' }, 400);
@@ -327,7 +354,7 @@ async function handleChatStream(request, env) {
     return json(crisisReply(locale));
   }
   const payload = {
-    question,
+    question: scrubQuestion(question),
     birth: body?.birth,
     conversationId: body?.conversationId,
     language: locale,
@@ -361,7 +388,6 @@ async function handleChatStream(request, env) {
         headers: {
           'content-type': 'text/event-stream; charset=utf-8',
           'cache-control': 'no-store',
-          'access-control-allow-origin': '*',
         },
       });
     } catch (error) {
