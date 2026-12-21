@@ -15,7 +15,7 @@
 #   VERCEL_CHART — if https URL → used as CHART_API_URL; else bearer when CHART_API_KEY unset
 # Optional KV binding SETTINGS — durable cross-device account sync (Cache API used otherwise)
 name = "kundali-webapp"
-main = "worker/index.js"
+main = "worker/index.mjs"
 compatibility_date = "2025-11-01"
 
 # Non-secret LLM routing (NVIDIA NIM). API key stays a Worker secret.

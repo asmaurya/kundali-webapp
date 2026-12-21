@@ -305,3 +305,13 @@ test('toGocharaRows maps transits into panel rows keyed by lagna house', () => {
   assert.equal(sun.retrograde, false);
   assert.ok(Number.isInteger(sun.house) && sun.house >= 1 && sun.house <= 12);
 });
+
+test('toGocharaRows computes house from the querent lagnaRashi when provided', () => {
+  const transits = fixture('sandbox-transits.json').data;
+  const { rows } = toGocharaRows(transits, 12); // Pisces rising
+  const sun = rows.find((r) => r.planet === 'Sun');
+  // Sun in Sagittarius (9) from Pisces (12) lagna -> 10th house.
+  assert.equal(sun.house, 10);
+  const jupiter = rows.find((r) => r.planet === 'Jupiter');
+  assert.ok(jupiter.house >= 1 && jupiter.house <= 12);
+});

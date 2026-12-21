@@ -26,7 +26,7 @@ export function resolveMode(env = {}) {
   return String(env.VEDIKA_API_KEY || '').trim() ? 'production' : 'sandbox';
 }
 
-function formatTzOffset(hours) {
+export function formatTzOffset(hours) {
   const sign = hours < 0 ? '-' : '+';
   const totalMinutes = Math.round(Math.abs(hours) * 60);
   const hh = String(Math.floor(totalMinutes / 60)).padStart(2, '0');
@@ -338,8 +338,13 @@ function kundaliHouses(houses) {
   return houses.filter((h) => h && Number.isFinite(Number(h.number)));
 }
 
-/** Vedika transits -> gochara rows for ChartSecondaryPanel. */
-export function toGocharaRows(transitsData = {}) {
+/**
+ * Vedika transits -> gochara rows for ChartSecondaryPanel.
+ * When lagnaRashi (1-12) is provided, the house is computed from it — the
+ * provider payload's houseFromLagna reflects the provider's own demo lagna,
+ * not the querent's.
+ */
+export function toGocharaRows(transitsData = {}, lagnaRashi = null) {
   const planets = Array.isArray(transitsData.planets) ? transitsData.planets : [];
   return {
     rows: planets.map((p) => ({
@@ -347,7 +352,9 @@ export function toGocharaRows(transitsData = {}) {
       sign: p.sign,
       degree: Number(p.degree) || 0,
       retrograde: Boolean(p.isRetrograde),
-      house: p.houseFromLagna,
+      house: Number.isInteger(lagnaRashi)
+        ? ((Number(p.signNumber) - lagnaRashi + 12) % 12) + 1
+        : p.houseFromLagna,
     })),
     calculatedFor: transitsData.calculatedFor || null,
   };
