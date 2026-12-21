@@ -309,6 +309,30 @@ test('POST /api/gochara surfaces the Vedika cost of the transit call', async () 
   assert.equal(data.costUsd, 0.01);
 });
 
+test('gochara defaults the transit moment to now when at is absent', async () => {
+  const calls = stubVedicaGocharaWith(fixture('sandbox-transits.json'));
+  const response = await call('/api/gochara', {
+    body: { lat: 19.07, lon: 72.87, tzOffsetHours: 5.5, lagnaRashi: 12 },
+  });
+  assert.equal(response.status, 200);
+  const body = JSON.parse(calls[0].init.body);
+  // Vedika rejects partial birth fields: a missing moment must still send one.
+  assert.equal(typeof body.datetime, 'string');
+  assert.ok(!Number.isNaN(Date.parse(body.datetime)));
+});
+
+function stubVedicaGocharaWith(envelope) {
+  const calls = [];
+  globalThis.fetch = async (url, init = {}) => {
+    calls.push({ url: String(url), init });
+    return new Response(JSON.stringify(envelope), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    });
+  };
+  return calls;
+}
+
 function stubVedicaGochara(envelope) {
   globalThis.fetch = async () =>
     new Response(JSON.stringify(envelope), {

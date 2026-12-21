@@ -139,7 +139,9 @@ async function handleGochara(request, env) {
       lat,
       lon,
       timezone: formatTzOffset(tzOffsetHours),
-      datetime: body?.at || undefined,
+      // Vedika rejects partial birth fields (lat/lon/tz without a moment):
+      // omit `at` and we must still send a datetime — "now" is the default.
+      datetime: body?.at || new Date().toISOString(),
       natalMoonSign: body?.natalMoonSign || undefined,
     });
     const { rows, calculatedFor } = toGocharaRows(transits.data, lagnaRashi);
