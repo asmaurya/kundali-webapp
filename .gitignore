@@ -1,10 +1,11 @@
 # dependencies
 /node_modules
-/chart-api/node_modules
 /.pnp
 .pnp.js
 .vercel
-/chart-api/.vercel
+
+# local security plugin state (never commit)
+.opencode/
 
 # production build (built in CI / on the runner)
 /build
@@ -26,4 +27,3 @@ yarn-error.log*
 .DS_Store
 .idea
 .vscode
-.opencode/

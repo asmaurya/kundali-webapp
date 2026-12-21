@@ -17,9 +17,10 @@ Raspberry Pi / `:8082` is **not** used for beta testing.
 
 ## Chat
 
-5. Send three messages (e.g. career, relationship, health) and confirm scripted, chart-flavoured replies.
+5. Send three messages (e.g. career, relationship, health) and confirm Vedika answers stream in sentence-by-sentence with follow-up suggestion chips. Without `VEDIKA_API_KEY` on the Worker the relay runs in sandbox mode: a Demo-mode notice shows and answers are fixed samples.
 6. Start **New chat**; confirm the previous thread stays in history.
 7. Refresh the page; birth session, chats and active thread survive.
+7a. On the Kundali Chart page, expand the gochara section — current transit rows load (house counted from the querent's lagna).
 
 ## Shell pages
 
