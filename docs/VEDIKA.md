@@ -2,7 +2,7 @@
 
 Every chart, calculation and chat answer comes from **Vedika** (`https://vedika.io`)
 through the Cloudflare Worker relay. There is no other provider path: no local
-ephemeris, no OpenAI/NVIDIA/Anthropic layer, no LLM Lab, no provider-switching knobs.
+ephemeris, no pluggable LLM layer, no admin console, no provider-switching knobs.
 
 ## Browser-facing routes (Worker)
 
