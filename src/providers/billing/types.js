@@ -16,7 +16,20 @@ export const USAGE_KINDS = {
   humanReport: 'human_report',
 };
 
-/** Rough unit costs for local metering previews (INR paise-equivalent units). */
+/**
+ * USD estimates per request, from Vedika's published pricing:
+ * kundli / dasha / transits $0.01 each; AI query $0.01–0.03 (0.02 midpoint).
+ * Used ONLY when a response carries no billing block (sandbox samples report
+ * charged 0 — but an estimate is still spent on the local preview wallet).
+ */
+export const VEDIKA_ESTIMATE_USD = {
+  kundli: 0.01,
+  dasha: 0.01,
+  transits: 0.01,
+  query: 0.02,
+};
+
+/** Rough unit costs for local metering previews (legacy fallback units). */
 export const DEFAULT_UNIT_COSTS = {
   [USAGE_KINDS.chartCompute]: 1,
   [USAGE_KINDS.llmFlash]: 5,

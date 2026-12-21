@@ -41,9 +41,21 @@ sentence event plus the answer event).
 `chargedMillicents`, `balanceAfter`). The relay surfaces it: charts report
 `provenance.costUsd` (kundli + dasha summed) and `provenance.balanceAfterUsd`,
 gochara reports `costUsd`, and chat answers report `usage.costUsd` (from
-`metadata.cost.costUsd` or the stream's `billing_completed` event). The app's local
-usage meter deducts these actual charges into a USD estimation wallet — sandbox
-calls report `charged: 0` and deduct nothing.
+`metadata.cost.costUsd` or the stream's `billing_completed` event).
+
+**The local wallet starts at $5.00 USD** and deducts an estimate for every request:
+
+- Charts: kundli $0.01 + dasha $0.01 = **$0.02** per chart (gochara $0.01).
+- Chat: **$0.02** per answer (Vedika's published $0.01–$0.03 midpoint).
+- When Vedika reports a real charge (`charged > 0`, production), that **actual**
+  USD amount is deducted instead of the estimate. Sandbox calls report `charged: 0`,
+  so they spend the **estimate** — the preview wallet drains realistically
+  ($5.00 ÷ $0.02 = ~250 charts, ~250 answers, or ~125 mixed rounds) without you
+  being billed.
+- Each usage event carries `{cost, costUsd (actual, null if none), estimated}` so
+  you can tell an estimate from a real charge. Wallet shows `$X.XX` (USD); the
+  low-balance banner appears under $1.00. The wallet is local to the browser
+  (Phase C moves it server-side with a real payment gateway).
 
 **Before first production use:** the production JSON/stream chat shapes are taken
 from Vedika's published examples and recorded sandbox fixtures; the relay normalizes

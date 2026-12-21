@@ -1,11 +1,12 @@
-import { DEFAULT_UNIT_COSTS, USAGE_KINDS } from './types';
+import { DEFAULT_UNIT_COSTS, USAGE_KINDS, VEDIKA_ESTIMATE_USD } from './types';
 
 const STORAGE_KEY = 'kundali.usage.v1';
 const WALLET_KEY = 'kundali.wallet.v1';
 
+/** The starting wallet: $5.00 USD of estimated Vedika spend. */
 const DEFAULT_WALLET = {
-  balance: 100,
-  lowBalanceThreshold: 20,
+  balance: 5,
+  lowBalanceThreshold: 1,
   currency: 'USD',
 };
 
@@ -29,6 +30,15 @@ function writeJson(key, value) {
 
 function createId() {
   return `u_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+}
+
+/** Published Vedika per-request estimates (USD) by usage kind. */
+function estimatedUsdFor(kind) {
+  if (kind === USAGE_KINDS.chartCompute) {
+    // one chart = kundli ($0.01) + dasha ($0.01)
+    return VEDIKA_ESTIMATE_USD.kundli + VEDIKA_ESTIMATE_USD.dasha;
+  }
+  return VEDIKA_ESTIMATE_USD.query;
 }
 
 /**
@@ -57,19 +67,23 @@ export function createUsageMeter({
   };
 
   return {
-    record(kind, { units = 1, costUsd = null, meta = {} } = {}) {
+    record(kind, { units = 1, costUsd = null, estimated = false, meta = {} } = {}) {
       // costUsd is the ACTUAL charge Vedika reported for the call
-      // (billing.charged / metadata.cost.costUsd). When present it wins over
-      // the legacy unit-cost estimate; the wallet is a USD estimation budget.
+      // (billing.charged / metadata.cost.costUsd). When the wallet must
+      // estimate (no billing block, or a sandbox call that charged 0) it
+      // spends the published per-request estimate instead.
       const unitCost = costs[kind] ?? 1;
-      const estimated = unitCost * units;
-      const cost = costUsd != null ? Number(costUsd) : estimated;
+      const estimatedCost = estimated ? estimatedUsdFor(kind) : unitCost * units;
+      const actual = costUsd != null ? Number(costUsd) : null;
+      const useEstimate = actual == null || actual === 0;
+      const cost = useEstimate ? estimatedCost : actual;
       const event = {
         id: createId(),
         kind,
         units,
         cost,
-        costUsd: costUsd != null ? Number(costUsd) : null,
+        costUsd: actual,
+        estimated: useEstimate,
         at: new Date().toISOString(),
         meta,
       };
@@ -87,23 +101,27 @@ export function createUsageMeter({
       return this.record(USAGE_KINDS.chartCompute, {
         units: 1,
         costUsd: meta.costUsd ?? null,
+        estimated: true,
         meta,
       });
     },
 
     recordLlm(usage = {}, meta = {}) {
-      // Vedika reports the real per-answer cost; use it when present.
-      if (usage.costUsd != null) {
+      // Vedika reports the real per-answer cost; use it when it is a real
+      // charge. Zero / missing -> spend the published query estimate.
+      if (usage.costUsd != null && Number(usage.costUsd) > 0) {
         return this.record(USAGE_KINDS.llmFlash, {
           units: 1,
           costUsd: Number(usage.costUsd),
           meta: { ...meta, actualCost: true },
         });
       }
-      const tier = usage.modelTier === 'pro' ? USAGE_KINDS.llmPro : USAGE_KINDS.llmFlash;
-      const tokens = Number(usage.promptTokens || 0) + Number(usage.completionTokens || 0);
-      const units = Math.max(1, Math.ceil(tokens / 500));
-      return this.record(tier, { units, meta: { ...meta, tokens } });
+      return this.record(USAGE_KINDS.llmFlash, {
+        units: 1,
+        costUsd: usage.costUsd ?? null,
+        estimated: true,
+        meta,
+      });
     },
 
     snapshot() {
