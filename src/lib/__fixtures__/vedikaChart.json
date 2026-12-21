@@ -1,0 +1,309 @@
+{
+  "schema_version": 1,
+  "ayanamsa": "lahiri",
+  "ayanamsa_deg": 23.79065,
+  "house_system": "whole_sign",
+  "node_type": "mean",
+  "birth": {
+    "date": "1995-01-01",
+    "time": "12:00",
+    "place": "New Delhi, India",
+    "utc": "1995-01-01T06:30:00.000Z",
+    "lat": 28.6139,
+    "lon": 77.209,
+    "tz": "+05:30",
+    "tzOffsetHours": 5.5,
+    "place_approx": false,
+    "placeId": null,
+    "source": "vedika"
+  },
+  "lagna": {
+    "rashi": 12,
+    "rashiName": "Pisces",
+    "degree": 13.55,
+    "nakshatra": 26,
+    "nakshatraName": "Uttara Bhadrapada",
+    "pada": 4
+  },
+  "grahas": [
+    {
+      "id": "sun",
+      "name": "Sun",
+      "rashi": 9,
+      "rashiName": "Sagittarius",
+      "degree": 16.58,
+      "longitude": 256.58,
+      "nakshatra": 20,
+      "nakshatraName": "Purva Ashadha",
+      "pada": 1,
+      "house": 10,
+      "retrograde": false
+    },
+    {
+      "id": "moon",
+      "name": "Moon",
+      "rashi": 9,
+      "rashiName": "Sagittarius",
+      "degree": 14.02,
+      "longitude": 254.02,
+      "nakshatra": 20,
+      "nakshatraName": "Purva Ashadha",
+      "pada": 1,
+      "house": 10,
+      "retrograde": false
+    },
+    {
+      "id": "mars",
+      "name": "Mars",
+      "rashi": 5,
+      "rashiName": "Leo",
+      "degree": 8.86,
+      "longitude": 128.86,
+      "nakshatra": 10,
+      "nakshatraName": "Magha",
+      "pada": 3,
+      "house": 6,
+      "retrograde": false
+    },
+    {
+      "id": "mercury",
+      "name": "Mercury",
+      "rashi": 9,
+      "rashiName": "Sagittarius",
+      "degree": 27.08,
+      "longitude": 267.08,
+      "nakshatra": 21,
+      "nakshatraName": "Uttara Ashadha",
+      "pada": 1,
+      "house": 10,
+      "retrograde": false
+    },
+    {
+      "id": "jupiter",
+      "name": "Jupiter",
+      "rashi": 8,
+      "rashiName": "Scorpio",
+      "degree": 11,
+      "longitude": 221,
+      "nakshatra": 17,
+      "nakshatraName": "Anuradha",
+      "pada": 3,
+      "house": 9,
+      "retrograde": false
+    },
+    {
+      "id": "venus",
+      "name": "Venus",
+      "rashi": 8,
+      "rashiName": "Scorpio",
+      "degree": 0.31,
+      "longitude": 210.31,
+      "nakshatra": 16,
+      "nakshatraName": "Vishakha",
+      "pada": 4,
+      "house": 9,
+      "retrograde": false
+    },
+    {
+      "id": "saturn",
+      "name": "Saturn",
+      "rashi": 11,
+      "rashiName": "Aquarius",
+      "degree": 14.22,
+      "longitude": 314.22,
+      "nakshatra": 24,
+      "nakshatraName": "Shatabhisha",
+      "pada": 3,
+      "house": 12,
+      "retrograde": false
+    },
+    {
+      "id": "rahu",
+      "name": "Rahu",
+      "rashi": 7,
+      "rashiName": "Libra",
+      "degree": 19.45,
+      "longitude": 199.45,
+      "nakshatra": 15,
+      "nakshatraName": "Swati",
+      "pada": 4,
+      "house": 8,
+      "retrograde": true
+    },
+    {
+      "id": "ketu",
+      "name": "Ketu",
+      "rashi": 1,
+      "rashiName": "Aries",
+      "degree": 19.45,
+      "longitude": 19.45,
+      "nakshatra": 2,
+      "nakshatraName": "Bharani",
+      "pada": 2,
+      "house": 2,
+      "retrograde": true
+    }
+  ],
+  "houses": [
+    {
+      "house": 1,
+      "sign": "Pisces",
+      "planets": []
+    },
+    {
+      "house": 2,
+      "sign": "Aries",
+      "planets": [
+        "Ketu"
+      ]
+    },
+    {
+      "house": 3,
+      "sign": "Taurus",
+      "planets": []
+    },
+    {
+      "house": 4,
+      "sign": "Gemini",
+      "planets": []
+    },
+    {
+      "house": 5,
+      "sign": "Cancer",
+      "planets": []
+    },
+    {
+      "house": 6,
+      "sign": "Leo",
+      "planets": [
+        "Mars"
+      ]
+    },
+    {
+      "house": 7,
+      "sign": "Virgo",
+      "planets": []
+    },
+    {
+      "house": 8,
+      "sign": "Libra",
+      "planets": [
+        "Rahu"
+      ]
+    },
+    {
+      "house": 9,
+      "sign": "Scorpio",
+      "planets": [
+        "Jupiter",
+        "Venus"
+      ]
+    },
+    {
+      "house": 10,
+      "sign": "Sagittarius",
+      "planets": [
+        "Sun",
+        "Moon",
+        "Mercury"
+      ]
+    },
+    {
+      "house": 11,
+      "sign": "Capricorn",
+      "planets": []
+    },
+    {
+      "house": 12,
+      "sign": "Aquarius",
+      "planets": [
+        "Saturn"
+      ]
+    }
+  ],
+  "dasha": {
+    "system": "vimshottari",
+    "current": {
+      "lord": "moon",
+      "lordName": "Moon",
+      "start": "2019-12-23",
+      "end": "2029-12-22",
+      "level": "maha"
+    },
+    "periods": [
+      {
+        "lord": "venus",
+        "lordName": "Venus",
+        "start": "1995-01-01",
+        "end": "2013-12-22",
+        "level": "maha"
+      },
+      {
+        "lord": "sun",
+        "lordName": "Sun",
+        "start": "2013-12-22",
+        "end": "2019-12-23",
+        "level": "maha"
+      },
+      {
+        "lord": "moon",
+        "lordName": "Moon",
+        "start": "2019-12-23",
+        "end": "2029-12-22",
+        "level": "maha"
+      },
+      {
+        "lord": "mars",
+        "lordName": "Mars",
+        "start": "2029-12-22",
+        "end": "2036-12-22",
+        "level": "maha"
+      },
+      {
+        "lord": "rahu",
+        "lordName": "Rahu",
+        "start": "2036-12-22",
+        "end": "2054-12-23",
+        "level": "maha"
+      },
+      {
+        "lord": "jupiter",
+        "lordName": "Jupiter",
+        "start": "2054-12-23",
+        "end": "2070-12-23",
+        "level": "maha"
+      },
+      {
+        "lord": "saturn",
+        "lordName": "Saturn",
+        "start": "2070-12-23",
+        "end": "2089-12-22",
+        "level": "maha"
+      },
+      {
+        "lord": "mercury",
+        "lordName": "Mercury",
+        "start": "2089-12-22",
+        "end": "2106-12-24",
+        "level": "maha"
+      },
+      {
+        "lord": "ketu",
+        "lordName": "Ketu",
+        "start": "2106-12-24",
+        "end": "2113-12-23",
+        "level": "maha"
+      }
+    ]
+  },
+  "summary": {
+    "lagna": "Pisces",
+    "moonSign": "Sagittarius",
+    "nakshatra": "Purva Ashadha",
+    "currentDasha": "Moon — until 2029-12-22"
+  },
+  "provenance": {
+    "provider": "vedika",
+    "provider_version": "v2"
+  }
+}

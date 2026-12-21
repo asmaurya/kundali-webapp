@@ -1,30 +1,21 @@
-import { localChartProvider } from './localChartProvider';
+/**
+ * Provider façade — single import surface for the app.
+ * On the vedika-only branch the chart comes from exactly one place:
+ * the same-origin Worker relay -> Vedika.
+ */
+
 import { createRemoteChartProvider } from './remoteChartProvider';
-import { createHybridChartProvider } from './hybridChartProvider';
-import { CHART_PROVIDER_IDS } from './types';
 
 let override = null;
 
 /**
- * Resolve the active ChartProvider.
- * Prefer Swiss Ephemeris (Worker → Vercel); fall back to local astronomy-engine
- * so Safari / flaky networks still get a chart.
- * Tests may set REACT_APP_CHART_LOCAL_ONLY=1 for offline fixtures.
+ * Resolve the active ChartProvider: the Vedika Worker relay.
+ * There is no local engine and no remote-URL knob on this branch.
+ * Tests may inject via setChartProvider.
  */
 export function getChartProvider() {
   if (override) return override;
-  if (process.env.REACT_APP_CHART_LOCAL_ONLY === '1') {
-    return localChartProvider;
-  }
-  if (process.env.REACT_APP_CHART_API_URL) {
-    return createHybridChartProvider({
-      remote: createRemoteChartProvider({
-        baseUrl: process.env.REACT_APP_CHART_API_URL,
-      }),
-    });
-  }
-  // Same-origin Worker proxy → Vercel Swiss Ephemeris, with local fallback.
-  return createHybridChartProvider();
+  return createRemoteChartProvider();
 }
 
 export function setChartProvider(provider) {
@@ -34,10 +25,3 @@ export function setChartProvider(provider) {
 export function resetChartProvider() {
   override = null;
 }
-
-export {
-  CHART_PROVIDER_IDS,
-  localChartProvider,
-  createRemoteChartProvider,
-  createHybridChartProvider,
-};

@@ -560,40 +560,49 @@ test('logout clears the invite and returns to splash', () => {
 });
 
 test('first-run onboarding reaches chat after creating a chart', async () => {
+  const { setChartProvider, resetChartProvider } = require('./providers/chart');
+  const vedikaChart = require('./lib/__fixtures__/vedikaChart.json');
   clearBetaSession();
-  renderApp('/invite');
+  // Vedika-only: charts come from the Worker relay. Stub the provider with
+  // the canonical fixture chart so the onboarding flow runs offline.
+  setChartProvider({ id: 'test-stub', computeNatal: async () => vedikaChart });
+  try {
+    renderApp('/invite');
 
-  fireEvent.change(screen.getByLabelText(/invite code/i), {
-    target: { value: BETA_INVITE_CODE },
-  });
-  fireEvent.change(screen.getByLabelText(/email/i), {
-    target: { value: 'first@example.com' },
-  });
-  fireEvent.click(screen.getByRole('button', { name: /enter beta/i }));
+    fireEvent.change(screen.getByLabelText(/invite code/i), {
+      target: { value: BETA_INVITE_CODE },
+    });
+    fireEvent.change(screen.getByLabelText(/email/i), {
+      target: { value: 'first@example.com' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /enter beta/i }));
 
-  await waitFor(() => {
-    expect(screen.getByLabelText(/date of birth/i)).toBeInTheDocument();
-  });
+    await waitFor(() => {
+      expect(screen.getByLabelText(/date of birth/i)).toBeInTheDocument();
+    });
 
-  fireEvent.change(screen.getByLabelText(/date of birth/i), {
-    target: { value: '1988-08-14' },
-  });
-  fireEvent.change(screen.getByLabelText(/time of birth/i), {
-    target: { value: '12:45' },
-  });
-  fireEvent.change(screen.getByLabelText(/place of birth/i), {
-    target: { value: 'Jaipur, Rajasthan, India' },
-  });
-  fireEvent.click(screen.getByRole('button', { name: /create my chart/i }));
+    fireEvent.change(screen.getByLabelText(/date of birth/i), {
+      target: { value: '1988-08-14' },
+    });
+    fireEvent.change(screen.getByLabelText(/time of birth/i), {
+      target: { value: '12:45' },
+    });
+    fireEvent.change(screen.getByLabelText(/place of birth/i), {
+      target: { value: 'Jaipur, Rajasthan, India' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /create my chart/i }));
 
-  expect(screen.getByText(/creating your/i)).toBeInTheDocument();
+    expect(screen.getByText(/creating your/i)).toBeInTheDocument();
 
-  await waitFor(
-    () => {
-      expect(screen.getByPlaceholderText(/ask about your chart/i)).toBeInTheDocument();
-    },
-    { timeout: 8000 }
-  );
+    await waitFor(
+      () => {
+        expect(screen.getByPlaceholderText(/ask about your chart/i)).toBeInTheDocument();
+      },
+      { timeout: 8000 }
+    );
+  } finally {
+    resetChartProvider();
+  }
 });
 
 test('settings page can switch language to Hindi', async () => {
@@ -632,15 +641,9 @@ test('astrologers marketplace shows recommendations tab and topic filters', () =
 });
 
 test('kundali page shows the North Indian diamond chart when a chart exists', () => {
-  const { generateChart } = require('./lib/chartEngine');
+  const vedikaChart = require('./lib/__fixtures__/vedikaChart.json');
   const { saveChart } = require('./betaSession');
-  saveChart(
-    generateChart({
-      date: '1988-08-14',
-      time: '12:45',
-      place: 'Jaipur, Rajasthan, India',
-    })
-  );
+  saveChart(vedikaChart);
   renderApp('/kundali');
   expect(screen.getByLabelText(/lagna kundali north indian chart/i)).toBeInTheDocument();
   expect(screen.getByText(/north indian whole-sign chart/i)).toBeInTheDocument();

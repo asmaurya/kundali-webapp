@@ -2,8 +2,8 @@
  * ChartProvider contract (provider-neutral).
  *
  * Implementations must return the canonical chart shape used by the app
- * (see docs/ARCHITECTURE.md §5.3). UI and storage never import a concrete
- * ephemeris library — only this interface via getChartProvider().
+ * (see docs/ARCHITECTURE.md §5.3). On this branch the only implementation is
+ * the same-origin Worker relay that forwards to Vedika.
  *
  * @typedef {object} BirthInput
  * @property {string} date
@@ -20,7 +20,5 @@
  */
 
 export const CHART_PROVIDER_IDS = {
-  localAstronomy: 'local-astronomy-engine',
-  remoteApi: 'remote-chart-api',
-  hybrid: 'hybrid-swiss-fallback',
+  vedikaWorker: 'vedika-worker',
 };

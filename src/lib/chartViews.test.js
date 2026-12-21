@@ -1,4 +1,4 @@
-import { generateChart } from './chartEngine';
+import vedikaChart from './__fixtures__/vedikaChart.json';
 import {
   buildDashaPanel,
   buildSecondaryViews,
@@ -7,11 +7,7 @@ import {
   expandVimshottariCascade,
 } from './chartViews';
 
-const chart = generateChart({
-  date: '1988-08-14',
-  time: '12:45',
-  place: 'Jaipur, Rajasthan, India',
-});
+const chart = vedikaChart;
 
 test('builds secondary views including Chandra and Navamsa kundalis', () => {
   const views = buildSecondaryViews(chart);
