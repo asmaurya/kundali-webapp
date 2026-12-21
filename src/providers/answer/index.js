@@ -1,6 +1,4 @@
-import { assembleAnswerContext } from './contextAssembly';
 import { anonymizeChartContext, anonymizeText, makeAnonymousRequestId } from './anonymize';
-import { localAnswerProvider } from './localAnswerProvider';
 import { createWorkerAnswerProvider } from './workerAnswerProvider';
 import { ANSWER_PROVIDER_IDS } from './types';
 
@@ -8,7 +6,7 @@ let override = null;
 
 export function getAnswerProvider() {
   if (override) return override;
-  // Prefer Worker (same origin in prod; CRA proxy / absolute API URL in dev).
+  // Same-origin Worker relay in prod; CRA proxy or explicit base in dev.
   return createWorkerAnswerProvider({
     baseUrl: process.env.REACT_APP_API_BASE || '',
   });
@@ -24,54 +22,43 @@ export function resetAnswerProvider() {
 
 /**
  * High-level facade used by the app:
- * anonymise → assemble context → call provider → return answer + usage.
+ * anonymise the question -> call the Vedika relay (streaming when onSentence
+ * is given) -> return the answer + usage.
  *
- * Swapping OpenAI/Claude later = new AnswerProvider only; this path stays.
+ * There is no local fallback on this branch: a provider failure rethrows and
+ * the chat UI shows a calm error. Names in the question are replaced with
+ * relationship labels before anything leaves the browser; birth data is
+ * required for computation and is sent as-is.
  */
 export async function askWithPrivacy({
   question,
-  chartContext,
-  messages = [],
   locale = 'en',
+  birth,
+  conversationId,
   people = {},
-  modelTier = 'flash',
+  onSentence,
   provider = getAnswerProvider(),
-  fallback = localAnswerProvider,
 }) {
   const safeQuestion = anonymizeText(question, people);
-  const safeChart = anonymizeChartContext(anonymizeText(chartContext, people));
-  const safeMessages = messages.map((m) => ({
-    ...m,
-    text: anonymizeText(m.text, people),
-  }));
-
-  const assembled = assembleAnswerContext({
-    question: safeQuestion,
-    chartContext: safeChart,
-    messages: safeMessages,
-    locale,
-  });
 
   const request = {
-    ...assembled,
+    question: safeQuestion,
+    locale,
+    birth,
+    conversationId,
     anonymousId: makeAnonymousRequestId(),
-    modelTier,
   };
 
-  try {
-    return await provider.ask(request);
-  } catch (error) {
-    if (!fallback) throw error;
-    return fallback.ask(request);
+  if (typeof onSentence === 'function') {
+    return provider.askStream(request, onSentence);
   }
+  return provider.ask(request);
 }
 
 export {
   ANSWER_PROVIDER_IDS,
-  assembleAnswerContext,
   anonymizeText,
   anonymizeChartContext,
   makeAnonymousRequestId,
-  localAnswerProvider,
   createWorkerAnswerProvider,
 };

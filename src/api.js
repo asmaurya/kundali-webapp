@@ -1,5 +1,4 @@
-import { buildLlmChartContext } from './lib/chartEngine';
-import { BETA_INVITE_CODE, buildAccountSnapshot } from './betaSession';
+import { BETA_INVITE_CODE, buildAccountSnapshot, getBirthDetails } from './betaSession';
 import {
   askWithPrivacy,
   getChartProvider,
@@ -16,8 +15,7 @@ async function readJson(response) {
 }
 
 /**
- * Compute a natal chart via the active ChartProvider.
- * Always returns a Promise — remote Swiss Ephemeris and local engines both work.
+ * Compute a natal chart via the active ChartProvider (Worker -> Vedika).
  */
 export async function createChart(birthDetails) {
   const provider = getChartProvider();
@@ -33,68 +31,25 @@ export async function createChart(birthDetails) {
 }
 
 /**
- * Ask the AnswerProvider with anonymisation + rolling context.
- * Returns `{ text, provider, used_llm, usage, warning? }` for chatStore.
+ * Ask Vedika (via the Worker relay) with anonymisation and multi-turn context.
+ * Streams sentence-by-sentence when onSentence is provided.
+ * Returns `{ text, provider, used_llm, usage, conversationId, followUps, sources }`.
  */
-/** Ask the LLM for a short chat title (3–6 words). */
-export async function suggestChatTitle({ question, reply, history = [] }) {
-  const result = await askWithPrivacy({
-    question: `Propose a concise chat title (3 to 6 words, Title Case, no quotes) for this astrology conversation. Question: ${question}. Reply excerpt: ${String(reply || '').slice(0, 180)}`,
-    chartContext: 'Title helper only — ignore chart detail.',
-    messages: history.slice(-4),
-    locale: 'en',
-    people: {},
-    modelTier: 'flash',
-  });
-  const raw = String(result.answer || '')
-    .replace(/^["'\s]+|["'\s]+$/g, '')
-    .split('\n')[0]
-    .trim();
-  if (!raw || raw.length > 60) return '';
-  return raw;
-}
-
-/** Executive summary of a conversation for the user or a human handoff. */
-export async function summarizeConversation({ messages = [], chart }) {
-  const transcript = messages
-    .slice(-16)
-    .map((m) => `${m.role === 'user' ? 'User' : 'Astrologer'}: ${m.text}`)
-    .join('\n');
-  const result = await askWithPrivacy({
-    question: `Write an executive summary (max 120 words) of this astrology chat for a human reader. Cover topics asked and guidance given. Transcript:\n${transcript}`,
-    chartContext: buildLlmChartContext({ querentChart: chart }),
-    messages: [],
-    locale: 'en',
-    people: {},
-    modelTier: 'flash',
-  });
-  return String(result.answer || '').trim();
-}
-
 export async function askOracle({
   question,
-  chart,
-  chartContext,
-  history = [],
   locale = 'en',
-  familyCharts = [],
+  conversationId,
   people = {},
-  modelTier = 'flash',
+  onSentence,
 }) {
-  // Querent kundali is always in context; family charts are additive when provided.
-  const resolvedContext =
-    chartContext ||
-    buildLlmChartContext({
-      querentChart: chart,
-      familyCharts,
-    });
+  const birth = getBirthDetails();
   const result = await askWithPrivacy({
     question,
-    chartContext: resolvedContext,
-    messages: history,
     locale,
+    birth,
+    conversationId,
     people,
-    modelTier,
+    onSentence,
   });
 
   try {
@@ -108,8 +63,11 @@ export async function askOracle({
   return {
     text: result.answer,
     provider: result.provider,
-    used_llm: result.provider !== 'local-heuristic',
+    used_llm: true,
     usage: result.usage,
+    conversationId: result.conversationId,
+    followUps: result.followUps,
+    sources: result.sources,
   };
 }
 

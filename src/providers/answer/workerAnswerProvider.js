@@ -1,57 +1,171 @@
 import { ANSWER_PROVIDER_IDS } from './types';
 
 /**
- * Calls the Cloudflare Worker /api/chat (today: mock; later: real LLM behind same route).
+ * The Vedika Worker relay — the only answer provider on this branch.
+ *
+ * ask()      -> POST /api/chat        (JSON)
+ * askStream() -> POST /api/chat/stream (SSE: sentence events, then an answer
+ *               event, or an error event). Falls back to ask() when the
+ *               stream fails before the first sentence; a mid-stream failure
+ *               rejects with .partial set to the text already streamed.
+ *
+ * The Worker holds the Vedika key and the crisis guardrail; the browser
+ * never sees a provider credential.
  */
-export function createWorkerAnswerProvider({
-  baseUrl = '',
-  fetchImpl = fetch,
-} = {}) {
+
+function parseProviderData(data) {
+  const answer = data.text || data.answer || '';
+  if (!answer) {
+    throw new Error('Empty reply from answer provider');
+  }
   return {
-    id: ANSWER_PROVIDER_IDS.worker,
-    async ask(request) {
-      const origin = String(baseUrl || '').replace(/\/$/, '');
-      const response = await fetchImpl(`${origin}/api/chat`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          question: request.question,
-          locale: request.locale || 'en',
-          chartContext: request.chartContext || '',
-          summary: request.summary || '',
-          history: request.history || [],
-          anonymousId: request.anonymousId || '',
-          modelTier: request.modelTier || 'flash',
-        }),
-      });
-      if (!response.ok) {
-        throw new Error(`Answer provider HTTP ${response.status}`);
-      }
-      const data = await response.json();
-      // Worker historically returns `text`; accept `answer` for future adapters.
-      const answer = data.answer || data.text || '';
-      if (!answer) {
-        throw new Error('Empty reply from answer provider');
-      }
-      return {
-        answer,
-        provider: data.provider || ANSWER_PROVIDER_IDS.worker,
-        usage: data.usage || {
-          promptTokens: estimateTokens(request),
-          completionTokens: Math.ceil(String(answer).length / 4),
-          modelTier: request.modelTier || 'flash',
-        },
-      };
-    },
+    answer,
+    provider: data.provider || ANSWER_PROVIDER_IDS.vedikaWorker,
+    usage: data.usage || { costUsd: null },
+    conversationId: data.conversationId || null,
+    followUps: Array.isArray(data.followUps) ? data.followUps : [],
+    sources: Array.isArray(data.sources) ? data.sources : [],
   };
 }
 
-function estimateTokens(request) {
-  const blob = [
-    request.question,
-    request.chartContext,
-    request.summary,
-    ...(request.history || []).map((h) => h.content),
-  ].join(' ');
-  return Math.ceil(blob.length / 4);
+function requestPayload(request) {
+  return {
+    question: request.question,
+    locale: request.locale || 'en',
+    birth: request.birth || null,
+    conversationId: request.conversationId || null,
+    anonymousId: request.anonymousId || '',
+  };
+}
+
+export function createWorkerAnswerProvider({
+  baseUrl = process.env.REACT_APP_API_BASE || '',
+  fetchImpl = fetch,
+} = {}) {
+  const origin = String(baseUrl || '').replace(/\/$/, '');
+
+  async function ask(request) {
+    const response = await fetchImpl(`${origin}/api/chat`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        ...(request.idempotencyKey
+          ? { 'idempotency-key': request.idempotencyKey }
+          : {}),
+      },
+      body: JSON.stringify(requestPayload(request)),
+    });
+    if (!response.ok) {
+      throw new Error(`Answer provider HTTP ${response.status}`);
+    }
+    const data = await response.json();
+    return parseProviderData(data);
+  }
+
+  async function askStream(request, onSentence = () => {}) {
+    let response;
+    try {
+      response = await fetchImpl(`${origin}/api/chat/stream`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          ...(request.idempotencyKey
+            ? { 'idempotency-key': request.idempotencyKey }
+            : {}),
+        },
+        body: JSON.stringify(requestPayload(request)),
+      });
+    } catch (error) {
+      return fallbackToAsk(request, onSentence);
+    }
+    if (!response.ok) {
+      return fallbackToAsk(request, onSentence);
+    }
+    const contentType = String(
+      (response.headers && response.headers.get && response.headers.get('content-type')) || ''
+    );
+    if (!/text\/event-stream/.test(contentType)) {
+      return fallbackToAsk(request, onSentence);
+    }
+
+    let partial = '';
+    let sawSentence = false;
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+
+    const handleBlock = (block) => {
+      const dataLine = block
+        .split('\n')
+        .find((line) => line.startsWith('data: '));
+      if (!dataLine) return null;
+      try {
+        return JSON.parse(dataLine.slice(6));
+      } catch {
+        return null;
+      }
+    };
+
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        for (;;) {
+          const sep = buffer.indexOf('\n\n');
+          if (sep === -1) break;
+          const block = buffer.slice(0, sep);
+          buffer = buffer.slice(sep + 2);
+          const payload = handleBlock(block);
+          if (!payload) continue;
+          if (typeof payload.sentence === 'string') {
+            sawSentence = true;
+            partial += payload.sentence;
+            onSentence(payload.sentence);
+          } else if (payload.answer) {
+            const answer = parseProviderData(payload.answer);
+            return answer;
+          } else if (payload.error) {
+            const error = new Error(
+              payload.error.message || 'The stream ended early.'
+            );
+            error.code = payload.error.code || 'stream_error';
+            error.partial = partial;
+            throw error;
+          }
+        }
+      }
+    } catch (error) {
+      if (sawSentence) {
+        error.partial = error.partial != null ? error.partial : partial;
+        throw error;
+      }
+      return fallbackToAsk(request, onSentence);
+    }
+
+    // The stream closed without an answer event.
+    if (sawSentence) {
+      return {
+        answer: partial,
+        provider: ANSWER_PROVIDER_IDS.vedikaWorker,
+        usage: { costUsd: null },
+        conversationId: request.conversationId || null,
+        followUps: [],
+        sources: [],
+      };
+    }
+    return fallbackToAsk(request, onSentence);
+  }
+
+  async function fallbackToAsk(request, onSentence) {
+    const result = await ask(request);
+    onSentence(result.answer);
+    return result;
+  }
+
+  return {
+    id: ANSWER_PROVIDER_IDS.vedikaWorker,
+    ask,
+    askStream,
+  };
 }

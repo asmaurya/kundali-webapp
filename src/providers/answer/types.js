@@ -1,22 +1,24 @@
 /**
- * AnswerProvider contract — swap Worker mock / OpenAI / Claude without touching UI.
+ * AnswerProvider contract — the Vedika Worker relay.
  *
  * @typedef {object} AnswerRequest
  * @property {string} question          Anonymised question text
- * @property {string} chartContext      Anonymised chart summary for the model
- * @property {string} [summary]         Rolling conversation summary
- * @property {Array<{role:string,content:string}>} [history]
- * @property {string} [locale]
+ * @property {string} [locale]          'en' | 'hi'
+ * @property {object} [birth]           Stored BirthInput (date/time/place/lat/lon/tz) —
+ *                                      Vedika computes the chart itself; no chart
+ *                                      JSON is sent.
+ * @property {string} [conversationId]  Vedika multi-turn conversation id
  * @property {string} [anonymousId]     Opaque session/request id (no PII)
- * @property {string} [modelTier]       e.g. 'flash' | 'pro'
  *
  * @typedef {object} AnswerResult
  * @property {string} answer
  * @property {string} [provider]
- * @property {object} [usage]           tokens / estimated cost for metering
+ * @property {object} [usage]           cost reporting for metering
+ * @property {string} [conversationId]
+ * @property {string[]} [followUps]
+ * @property {Array} [sources]
  */
 
 export const ANSWER_PROVIDER_IDS = {
-  worker: 'worker-chat',
-  localHeuristic: 'local-heuristic',
+  vedikaWorker: 'vedika-worker',
 };

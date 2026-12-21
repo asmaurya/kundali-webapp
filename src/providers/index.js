@@ -15,7 +15,6 @@ export {
   askWithPrivacy,
   anonymizeText,
   anonymizeChartContext,
-  assembleAnswerContext,
   ANSWER_PROVIDER_IDS,
 } from './answer';
 export {
