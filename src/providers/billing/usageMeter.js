@@ -6,7 +6,7 @@ const WALLET_KEY = 'kundali.wallet.v1';
 const DEFAULT_WALLET = {
   balance: 100,
   lowBalanceThreshold: 20,
-  currency: 'INR_UNITS',
+  currency: 'USD',
 };
 
 function readJson(key, fallback) {
@@ -57,14 +57,19 @@ export function createUsageMeter({
   };
 
   return {
-    record(kind, { units = 1, meta = {} } = {}) {
+    record(kind, { units = 1, costUsd = null, meta = {} } = {}) {
+      // costUsd is the ACTUAL charge Vedika reported for the call
+      // (billing.charged / metadata.cost.costUsd). When present it wins over
+      // the legacy unit-cost estimate; the wallet is a USD estimation budget.
       const unitCost = costs[kind] ?? 1;
-      const cost = unitCost * units;
+      const estimated = unitCost * units;
+      const cost = costUsd != null ? Number(costUsd) : estimated;
       const event = {
         id: createId(),
         kind,
         units,
         cost,
+        costUsd: costUsd != null ? Number(costUsd) : null,
         at: new Date().toISOString(),
         meta,
       };
@@ -79,10 +84,22 @@ export function createUsageMeter({
     },
 
     recordChart(meta = {}) {
-      return this.record(USAGE_KINDS.chartCompute, { meta });
+      return this.record(USAGE_KINDS.chartCompute, {
+        units: 1,
+        costUsd: meta.costUsd ?? null,
+        meta,
+      });
     },
 
     recordLlm(usage = {}, meta = {}) {
+      // Vedika reports the real per-answer cost; use it when present.
+      if (usage.costUsd != null) {
+        return this.record(USAGE_KINDS.llmFlash, {
+          units: 1,
+          costUsd: Number(usage.costUsd),
+          meta: { ...meta, actualCost: true },
+        });
+      }
       const tier = usage.modelTier === 'pro' ? USAGE_KINDS.llmPro : USAGE_KINDS.llmFlash;
       const tokens = Number(usage.promptTokens || 0) + Number(usage.completionTokens || 0);
       const units = Math.max(1, Math.ceil(tokens / 500));

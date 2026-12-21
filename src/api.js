@@ -30,6 +30,7 @@ export async function createChart(birthDetails) {
   try {
     getUsageMeter().recordChart({
       provider: chart?.provenance?.provider || provider.id,
+      costUsd: chart?.provenance?.costUsd ?? null,
     });
   } catch {
     /* metering must never block chart creation */

@@ -74,8 +74,11 @@ function LowBalanceBanner() {
           </>
         }
       >
-        Low balance preview — about {Math.round(snapshot.balance)} units left. Metering is on;
-        real top-up lands when the payment gateway is connected (Phase C).
+        Low balance preview — about {snapshot.currency === 'USD'
+          ? `$${Number(snapshot.balance).toFixed(2)}`
+          : `${Math.round(snapshot.balance)} units`}{' '}
+        of estimated Vedika spend left. Metering is on; real top-up lands when the
+        payment gateway is connected (Phase C).
       </Alert>
     </Collapse>
   );

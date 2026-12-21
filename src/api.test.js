@@ -1,4 +1,4 @@
-import { askOracle } from './api';
+import { askOracle, createChart } from './api';
 import { setAnswerProvider, resetAnswerProvider } from './providers';
 import { saveBirthDetails, clearBetaSession } from './betaSession';
 
@@ -59,6 +59,36 @@ test('askOracle sends the stored birth, conversation id and beta session to the 
     followUps: ['What about my dasha?'],
     sources: [{ text: 'BPHK 2.5' }],
   });
+});
+
+test('createChart meters the actual Vedika charge from the chart provenance', async () => {
+  saveBirthDetails(BIRTH);
+  const { setUsageMeter, setChartProvider, resetChartProvider } = require('./providers');
+  const stubChart = {
+    lagna: { rashi: 12, rashiName: 'Pisces' },
+    grahas: [],
+    houses: [],
+    provenance: { provider: 'vedika', costUsd: 0.02 },
+  };
+  const meterCalls = [];
+  setUsageMeter({
+    recordChart: (meta) => meterCalls.push(meta),
+    recordLlm: () => {},
+    snapshot: () => ({ balance: 100, isLow: false, recent: [] }),
+  });
+  setChartProvider({
+    id: 'test-stub',
+    computeNatal: async () => stubChart,
+  });
+  try {
+    await createChart(BIRTH);
+    expect(meterCalls).toHaveLength(1);
+    expect(meterCalls[0].costUsd).toBe(0.02);
+    expect(meterCalls[0].provider).toBe('vedika');
+  } finally {
+    resetChartProvider();
+    setUsageMeter(null); // restore the real meter for later tests
+  }
 });
 
 test('askOracle propagates provider failure (no fake answer)', async () => {

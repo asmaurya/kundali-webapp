@@ -106,11 +106,16 @@ async function handleChart(request, env) {
   }
   try {
     vedikaBirthInput(birth); // validates date/time/lat/lon -> 400 VedikaError
-    const [kundliData, dashaData] = await Promise.all([
+    const [kundli, dasha] = await Promise.all([
       fetchKundli(env, birth),
       fetchDasha(env, birth),
     ]);
-    const chart = toCanonicalChart({ kundliData, dashaData, birth });
+    const chart = toCanonicalChart({
+      kundliData: kundli.data,
+      dashaData: dasha.data,
+      birth,
+      billing: { kundli: kundli.billing, dasha: dasha.billing },
+    });
     return json(chart);
   } catch (error) {
     return vedikaErrorResponse(error);
@@ -137,8 +142,12 @@ async function handleGochara(request, env) {
       datetime: body?.at || undefined,
       natalMoonSign: body?.natalMoonSign || undefined,
     });
-    const { rows, calculatedFor } = toGocharaRows(transits, lagnaRashi);
-    return json({ rows, calculatedFor });
+    const { rows, calculatedFor } = toGocharaRows(transits.data, lagnaRashi);
+    return json({
+      rows,
+      calculatedFor,
+      costUsd: chargedUsdFrom(transits.billing),
+    });
   } catch (error) {
     return vedikaErrorResponse(error);
   }
@@ -163,6 +172,14 @@ function scrubQuestion(text) {
   return String(text || '')
     .replace(EMAIL_RE, '[email]')
     .replace(PHONE_RE, '[phone]');
+}
+
+/** Vedika reports the charge in USD (billing.charged or chargedMillicents). */
+function chargedUsdFrom(billing) {
+  if (!billing || typeof billing !== 'object') return null;
+  if (billing.charged != null) return Number(billing.charged);
+  if (billing.chargedMillicents != null) return Number(billing.chargedMillicents) / 1000;
+  return null;
 }
 
 async function handleChat(request, env) {
@@ -195,7 +212,12 @@ async function handleChat(request, env) {
       followUps: answer.followUps,
       sources: answer.sources,
       usage: {
-        costUsd: raw?.metadata?.cost?.costUsd ?? raw?.billing?.charged ?? null,
+        costUsd:
+          raw?.metadata?.cost?.costUsd ??
+          raw?.billing?.charged ??
+          raw?.data?.metadata?.cost?.costUsd ??
+          raw?.data?.billing?.charged ??
+          null,
       },
       mode: resolveMode(env),
     });

@@ -37,6 +37,14 @@ The chat UI shows a one-time "Demo mode" notice while the relay reports
 Sandbox mode has no stream endpoint: `/api/chat/stream` answers one-shot (a single
 sentence event plus the answer event).
 
+**Billing:** every Vedika response carries a `billing` block (`charged` USD,
+`chargedMillicents`, `balanceAfter`). The relay surfaces it: charts report
+`provenance.costUsd` (kundli + dasha summed) and `provenance.balanceAfterUsd`,
+gochara reports `costUsd`, and chat answers report `usage.costUsd` (from
+`metadata.cost.costUsd` or the stream's `billing_completed` event). The app's local
+usage meter deducts these actual charges into a USD estimation wallet — sandbox
+calls report `charged: 0` and deduct nothing.
+
 **Before first production use:** the production JSON/stream chat shapes are taken
 from Vedika's published examples and recorded sandbox fixtures; the relay normalizes
 both flat and `{success, data}`-enveloped replies defensively. On your first go-live,

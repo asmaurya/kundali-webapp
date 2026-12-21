@@ -146,5 +146,14 @@
   },
   "meta": {
     "mode": "sandbox"
+  },
+  "billing": {
+    "balanceAfter": 100,
+    "balanceBefore": 100,
+    "category": "astrology",
+    "charged": 0,
+    "chargedMillicents": 0,
+    "currency": "USD",
+    "endpoint": "/sandbox/astrology/transits"
   }
 }

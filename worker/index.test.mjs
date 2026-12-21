@@ -282,6 +282,41 @@ test('POST /api/chat/stream (production) surfaces a failed stream open as JSON s
   assert.equal(data.error, 'rate_limited');
 });
 
+test('POST /api/chart surfaces the summed Vedika cost in provenance', async () => {
+  const kundli = JSON.parse(JSON.stringify(fixture('sandbox-kundli.json')));
+  kundli.billing = { charged: 0.01, chargedMillicents: 10, balanceAfter: 99.99, currency: 'USD' };
+  const dasha = JSON.parse(JSON.stringify(fixture('sandbox-dasha.json')));
+  dasha.billing = { charged: 0.01, chargedMillicents: 10, balanceAfter: 99.98, currency: 'USD' };
+  const calls = stubVedika([
+    ['/sandbox/kundli', kundli],
+    ['/sandbox/dasha', dasha],
+  ]);
+  const response = await call('/api/chart', { body: { birth: BIRTH } });
+  const chart = await response.json();
+  assert.equal(chart.provenance.costUsd, 0.02);
+  assert.equal(chart.provenance.balanceAfterUsd, 99.98);
+  assert.equal(calls.length, 2);
+});
+
+test('POST /api/gochara surfaces the Vedika cost of the transit call', async () => {
+  const transits = JSON.parse(JSON.stringify(fixture('sandbox-transits.json')));
+  transits.billing = { charged: 0.01, chargedMillicents: 10, balanceAfter: 99.97, currency: 'USD' };
+  stubVedicaGochara(transits);
+  const response = await call('/api/gochara', {
+    body: { lat: 19.07, lon: 72.87, tzOffsetHours: 5.5, lagnaRashi: 12 },
+  });
+  const data = await response.json();
+  assert.equal(data.costUsd, 0.01);
+});
+
+function stubVedicaGochara(envelope) {
+  globalThis.fetch = async () =>
+    new Response(JSON.stringify(envelope), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    });
+}
+
 test('GET /api/health reports the vedika provider and sandbox mode', async () => {
   const response = await call('/api/health', { method: 'GET' });
   assert.equal(response.status, 200);

@@ -98,9 +98,9 @@ async function fetchEnvelope(url, init, fetchImpl) {
   const response = await vedikaFetch(url, init, fetchImpl);
   const payload = await response.json();
   if (payload && typeof payload === 'object' && 'data' in payload) {
-    return payload.data;
+    return { data: payload.data, billing: payload.billing ?? null };
   }
-  return payload;
+  return { data: payload, billing: null };
 }
 
 export async function fetchKundli(env, birth, { fetchImpl = fetch, idempotencyKey } = {}) {
@@ -238,10 +238,23 @@ function mapDashaPeriod(entry) {
 }
 
 /**
+ * Vedika reports charges in USD (`billing.charged`, with `chargedMillicents`
+ * as the integer form); pick either. Returns null when the block is absent.
+ */
+function chargedUsd(billing) {
+  if (!billing || typeof billing !== 'object') return null;
+  if (billing.charged != null) return Number(billing.charged);
+  if (billing.chargedMillicents != null) return Number(billing.chargedMillicents) / 1000;
+  return null;
+}
+
+/**
  * Vedika kundli + dasha data -> the app's canonical chart
  * (ARCHITECTURE §5.3 shape, provenance.provider = 'vedika').
+ * `billing` carries the two upstream billing blocks so the response reports
+ * the real charge (kundli + dasha) and the wallet balance after it.
  */
-export function toCanonicalChart({ kundliData, dashaData, birth = {} }) {
+export function toCanonicalChart({ kundliData, dashaData, birth = {}, billing = {} }) {
   const asc = kundliData.ascendant || {};
   const planets = Array.isArray(kundliData.planets) ? kundliData.planets : [];
   const grahas = planets.map((p) => ({
@@ -330,11 +343,24 @@ export function toCanonicalChart({ kundliData, dashaData, birth = {} }) {
         ? `${dasha.current.lordName} — until ${dasha.current.end}`
         : '',
     },
-    provenance: {
-      provider: 'vedika',
-      provider_version: 'v2',
-      computed_at: new Date().toISOString(),
-    },
+    provenance: buildProvenance(billing),
+  };
+}
+
+function buildProvenance(billing = {}) {
+  const kundliCharged = chargedUsd(billing.kundli);
+  const dashaCharged = chargedUsd(billing.dasha);
+  const costUsd =
+    kundliCharged != null || dashaCharged != null
+      ? (kundliCharged ?? 0) + (dashaCharged ?? 0)
+      : null;
+  return {
+    provider: 'vedika',
+    provider_version: 'v2',
+    computed_at: new Date().toISOString(),
+    costUsd,
+    balanceAfterUsd:
+      billing.dasha?.balanceAfter ?? billing.kundli?.balanceAfter ?? null,
   };
 }
 

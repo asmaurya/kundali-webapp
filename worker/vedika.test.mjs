@@ -80,11 +80,13 @@ test('vedikaBirthInput composes datetime and formats timezone offsets', () => {
   );
 });
 
-test('fetchKundli: sandbox URL, no auth header, returns envelope data', async () => {
+test('fetchKundli: sandbox URL, no auth header, returns envelope data + billing', async () => {
   const envelope = fixture('sandbox-kundli.json');
   const { impl, calls } = recordingFetch([{ body: envelope }]);
-  const data = await fetchKundli({}, BIRTH, { fetchImpl: impl });
+  const { data, billing } = await fetchKundli({}, BIRTH, { fetchImpl: impl });
   assert.equal(data.ascendant.sign, 'Pisces');
+  assert.equal(billing.charged, 0);
+  assert.equal(billing.currency, 'USD');
   assert.equal(calls.length, 1);
   assert.equal(calls[0].url, `${VEDIKA_BASE}/sandbox/kundli`);
   assert.equal(calls[0].init.headers.authorization, undefined);
@@ -134,8 +136,9 @@ test('fetchKundli: 429 throws VedikaError carrying Retry-After', async () => {
 test('fetchDasha: sandbox URL with depth 3 and birth body', async () => {
   const envelope = fixture('sandbox-dasha.json');
   const { impl, calls } = recordingFetch([{ body: envelope }]);
-  const data = await fetchDasha({}, BIRTH, { fetchImpl: impl });
+  const { data, billing } = await fetchDasha({}, BIRTH, { fetchImpl: impl });
   assert.equal(data.maha_dasha.length, 9);
+  assert.equal(billing.charged, 0);
   assert.equal(calls[0].url, `${VEDIKA_BASE}/sandbox/dasha`);
   const body = JSON.parse(calls[0].init.body);
   assert.deepEqual(body, { ...vedikaBirthInput(BIRTH), depth: 3 });
@@ -144,12 +147,13 @@ test('fetchDasha: sandbox URL with depth 3 and birth body', async () => {
 test('fetchTransits: sends natalMoonSign, omits datetime when absent', async () => {
   const envelope = fixture('sandbox-transits.json');
   const { impl, calls } = recordingFetch([{ body: envelope }]);
-  const data = await fetchTransits(
+  const { data, billing } = await fetchTransits(
     {},
     { lat: 19.07, lon: 72.87, timezone: '+05:30', natalMoonSign: 'Sagittarius' },
     { fetchImpl: impl }
   );
   assert.ok(Array.isArray(data.planets));
+  assert.equal(billing.charged, 0);
   const body = JSON.parse(calls[0].init.body);
   assert.equal(body.natalMoonSign, 'Sagittarius');
   assert.equal(body.datetime, undefined);
@@ -312,6 +316,45 @@ test('toCanonicalChart maps the recorded kundli + dasha into the canonical chart
   assert.equal(chart.birth.place_approx, false);
 
   assert.equal(chart.provenance.provider, 'vedika');
+});
+
+test('toCanonicalChart sums Vedika billing into provenance.costUsd', () => {
+  const kundli = fixture('sandbox-kundli.json').data;
+  const dasha = fixture('sandbox-dasha.json').data;
+  const chart = toCanonicalChart({
+    kundliData: kundli,
+    dashaData: dasha,
+    birth: BIRTH,
+    billing: {
+      kundli: { charged: 0.01, chargedMillicents: 10, balanceAfter: 99.99, currency: 'USD' },
+      dasha: { charged: 0.01, chargedMillicents: 10, balanceAfter: 99.98, currency: 'USD' },
+    },
+  });
+  assert.equal(chart.provenance.costUsd, 0.02);
+  assert.equal(chart.provenance.balanceAfterUsd, 99.98);
+});
+
+test('toCanonicalChart falls back to chargedMillicents when charged is absent', () => {
+  const kundli = fixture('sandbox-kundli.json').data;
+  const dasha = fixture('sandbox-dasha.json').data;
+  const chart = toCanonicalChart({
+    kundliData: kundli,
+    dashaData: dasha,
+    birth: BIRTH,
+    billing: {
+      kundli: { chargedMillicents: 5 },
+      dasha: { chargedMillicents: 10 },
+    },
+  });
+  assert.equal(chart.provenance.costUsd, 0.015);
+  assert.equal(chart.provenance.balanceAfterUsd, null);
+});
+
+test('toCanonicalChart without billing reports costUsd null', () => {
+  const kundli = fixture('sandbox-kundli.json').data;
+  const dasha = fixture('sandbox-dasha.json').data;
+  const chart = toCanonicalChart({ kundliData: kundli, dashaData: dasha, birth: BIRTH });
+  assert.equal(chart.provenance.costUsd, null);
 });
 
 test('toGocharaRows maps transits into panel rows keyed by lagna house', () => {

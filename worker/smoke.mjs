@@ -61,6 +61,7 @@ await check('chart returns a canonical vedika chart', async () => {
   if (chart.houses?.length !== 12) throw new Error('expected 12 houses');
   if (chart.grahas?.length !== 9) throw new Error('expected 9 grahas');
   if (!chart.dasha?.periods?.length) throw new Error('no dasha periods');
+  if (typeof chart.provenance?.costUsd !== 'number') throw new Error('no costUsd estimate');
 });
 
 await check('chat answers with conversationId and followUps', async () => {
