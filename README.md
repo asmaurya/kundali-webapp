@@ -255,7 +255,20 @@ npx wrangler deploy --name kundali-webapp-vedika-preview       # → https://kun
 - **Pre-existing, unchanged**: `/api/account` email+public-invite gate (medium security finding, needs session tokens); birth data in localStorage; the no-op attach-file button; first-name-only anonymisation coverage; crisis keyword list is narrow (paraphrases pass); CRA suite timeout flake (mitigated by 15 s timeout).
 - **The wallet is browser-local** — clearing site data resets to $5.00; a real server-backed wallet is Phase C.
 
-## 6. Ideas for what to build next (from the approved direction)
+## 6. Beta behaviour & screens (unchanged product facts from `main`)
+
+- **Invite gate:** code `KUNDALI-BETA` (override with `REACT_APP_BETA_INVITE_CODE`) + email, stored in `localStorage` (`src/betaSession.js`). The Worker's relay + sync routes check it (`BETA_INVITE_CODE` secret overrides server-side).
+- **First run:** Splash → Invite → Birth details → Creating chart → Chat. **Returning users:** open Chat directly; same invite email restores language, birth details and chart via `/api/account`.
+- **Language:** English / Hindi (Settings) — synced via `/api/settings` + `/api/account`; Vedika `locale: 'hi'` plumbing exists end-to-end (untested against the paid API).
+- **Place of birth:** autocomplete via Worker `/api/places/*` (Google Places with `GOOGLE_PLACES_API_KEY`; OpenStreetMap Nominatim fallback). Selected place passes lat/lon/tz into every Vedika call.
+- **Persistence:** birth details, chart, chats, family and settings survive refresh (localStorage); account snapshot syncs to the Worker for cross-device recall (`SETTINGS` KV if bound, else Cache API best-effort).
+- **Subscription:** local usage meter + low-balance banner are live (USD estimate wallet, §2.5); payment gateway is a stub until Phase C (no real charges).
+- **Feedback:** Support → Send feedback (`REACT_APP_FEEDBACK_EMAIL`, default owner inbox). **Support FAQ** says live astrologers are not part of this branch.
+- **Screens/routes:** Splash, Invite, Birth details, Creating chart, Chat, Kundali Chart (+ dasha, gochara, derived views), Family Members, Memory, Services (Remedies / Counseling / Reports), Reports, Remedies, Subscription, Support, Settings. Side panel: Chat, Memory, Kundali Chart, Family, Services, Subscription, Support, Settings. Responsive shell (mobile drawer / desktop rail). Design target: [`UI_SPEC.md`](./UI_SPEC.md).
+- **Tester checklist:** [`docs/BETA_SMOKE.md`](./docs/BETA_SMOKE.md) (update it as features land).
+- **Deploy note:** Raspberry Pi Docker deploy ([`DEPLOY.md`](./DEPLOY.md)) stays disabled; production/beta is Cloudflare Workers only. `wrangler.toml` holds `[assets]` (CRA `build/`), `[vars] WORKER_BUILD="vedika-only"`, and secret docs (`VEDIKA_API_KEY`, `GOOGLE_PLACES_API_KEY`, `BETA_INVITE_CODE`).
+
+## 7. Ideas for what to build next (from the approved direction)
 
 1. **Per-session tokens for `/api/account` + relay routes** (replace the email + public invite-code gate) — the open security finding.
 2. **Paid-key verification pass** + tighten the production SSE parser to the observed event shapes; surface `balanceAfterUsd` from chat/transit responses in the UI.
@@ -263,7 +276,7 @@ npx wrangler deploy --name kundali-webapp-vedika-preview       # → https://kun
 4. **Meter gochara** (record the transits `costUsd`/estimate via a small `recordTransit` in the usage meter).
 5. **Merge path**: run the production-shape check, merge `vedika-only` → `main`, set `VEDIKA_API_KEY`, delete dead LLM secrets + the old Vercel chart project; keep this README's architecture notes as the reference.
 
-## 7. Repo facts
+## 8. Repo facts
 
 - This repo is the `webapp/` child of [asmaurya/kundali-proj](https://github.com/asmaurya/kundali-proj); the mother repo also has `android/` (Flutter, untouched by this branch — its `DevDirectProvider` dev-flavour stub was left as-is per the owner's "child repo only" choice).
 - Branch: `vedika-only` off `main` at `2048809`; preview Worker `kundali-webapp-vedika-preview`; production Worker URL (old build) https://kundali-webapp.asmaurya-in.workers.dev.
