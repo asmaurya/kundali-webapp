@@ -111,3 +111,9 @@ test('closes underscore italic around an inner underscore', () => {
   expect(screen.getByText('file_name').tagName).toBe('EM');
   expect(screen.queryByText(/_file_name_/)).not.toBeInTheDocument();
 });
+
+test('closes asterisk italic after an earlier asterisk that cannot close', () => {
+  render(<ChatMarkdown text={'Keep *a * b* in the note.'} />);
+  expect(screen.getByText('a * b').tagName).toBe('EM');
+  expect(screen.queryByText(/\*a \* b\*/)).not.toBeInTheDocument();
+});

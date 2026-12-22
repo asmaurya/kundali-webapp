@@ -148,8 +148,13 @@ export function parseInline(source, keyPrefix = '') {
     }
 
     if (text[i] === '*' && text[i + 1] !== '*' && text[i + 1] && !/\s/.test(text[i + 1])) {
-      const end = text.indexOf('*', i + 1);
-      if (end !== -1 && text[end + 1] !== '*' && !/\s/.test(text[end - 1] || '')) {
+      const end = findCloser(
+        text,
+        '*',
+        i + 1,
+        (index) => text[index + 1] !== '*' && text[index - 1] !== '*' && !/\s/.test(text[index - 1] || '')
+      );
+      if (end !== -1) {
         nodes.push(
           <em key={`${keyPrefix}i-${i}`}>{parseInline(text.slice(i + 1, end), `${keyPrefix}i-${i}-`)}</em>
         );
