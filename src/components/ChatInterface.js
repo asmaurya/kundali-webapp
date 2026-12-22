@@ -12,6 +12,7 @@ import StarBorderIcon from '@mui/icons-material/StarBorder';
 import { ASTROLOGERS, useChat } from '../chatStore';
 import { useLocale } from '../i18n/LocaleContext';
 import { ensureFamilySeeds, listProfiles } from '../lib/profiles';
+import ChatMarkdown from './ChatMarkdown';
 
 function readFamilyChips() {
   ensureFamilySeeds();
@@ -141,12 +142,7 @@ function ChatInterface() {
                   <span className="msg__avatar">{astrologer.initials}</span>
                 )}
                 <Box className={`msg__bubble msg__bubble--${message.role === 'user' ? 'user' : 'bot'}`}>
-                  {message.text.split('\n').map((line, lineIndex) => (
-                    <React.Fragment key={lineIndex}>
-                      {lineIndex > 0 && <br />}
-                      {line}
-                    </React.Fragment>
-                  ))}
+                  <ChatMarkdown text={message.text} />
                 </Box>
               </Box>
             ))}
