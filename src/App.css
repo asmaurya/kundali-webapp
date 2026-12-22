@@ -628,7 +628,7 @@
 .chat-md pre {
   margin: 0.35em 0 0.65em;
   padding: 8px 10px;
-  overflow-x: auto;
+  overflow-wrap: anywhere;
   white-space: pre-wrap;
   background: #f7f3fb;
   border-radius: 8px;

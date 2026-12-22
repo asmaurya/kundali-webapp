@@ -14,11 +14,40 @@ function pushText(nodes, text) {
   else nodes.push(text);
 }
 
+function isWordChar(ch) {
+  return Boolean(ch) && /[A-Za-z0-9]/.test(ch);
+}
+
+/** Underscore emphasis only when the marker is not inside a word. */
+function underscoreCanOpen(text, index, length) {
+  const before = text[index - 1];
+  const after = text[index + length];
+  return !isWordChar(before) && Boolean(after) && !/\s/.test(after);
+}
+
+function underscoreCanClose(text, index, length) {
+  const before = text[index - 1];
+  const after = text[index + length];
+  return Boolean(before) && !/\s/.test(before) && !isWordChar(after);
+}
+
+function findLinkEnd(text, openIndex) {
+  let depth = 0;
+  for (let i = openIndex; i < text.length; i += 1) {
+    if (text[i] === '(') depth += 1;
+    else if (text[i] === ')') {
+      depth -= 1;
+      if (depth === 0) return i;
+    }
+  }
+  return -1;
+}
+
 /**
  * Inline markdown: `code`, [links](https://…), **bold**, *italic*.
  * Unclosed markers and raw HTML stay literal text.
  */
-export function parseInline(source) {
+export function parseInline(source, keyPrefix = '') {
   const text = String(source || '');
   const nodes = [];
   let i = 0;
@@ -27,7 +56,7 @@ export function parseInline(source) {
     if (text[i] === '`') {
       const end = text.indexOf('`', i + 1);
       if (end !== -1) {
-        nodes.push(<code key={`c-${i}`}>{text.slice(i + 1, end)}</code>);
+        nodes.push(<code key={`${keyPrefix}c-${i}`}>{text.slice(i + 1, end)}</code>);
         i = end + 1;
         continue;
       }
@@ -36,14 +65,14 @@ export function parseInline(source) {
     if (text[i] === '[') {
       const close = text.indexOf(']', i + 1);
       if (close !== -1 && text[close + 1] === '(') {
-        const end = text.indexOf(')', close + 2);
+        const end = findLinkEnd(text, close + 1);
         if (end !== -1) {
           const label = text.slice(i + 1, close);
           const href = safeHref(text.slice(close + 2, end));
           if (href) {
             nodes.push(
-              <a key={`a-${i}`} href={href} target="_blank" rel="noreferrer noopener">
-                {parseInline(label)}
+              <a key={`${keyPrefix}a-${i}`} href={href} target="_blank" rel="noreferrer noopener">
+                {parseInline(label, `${keyPrefix}a-${i}-`)}
               </a>
             );
           } else {
@@ -55,21 +84,35 @@ export function parseInline(source) {
       }
     }
 
-    if (text.startsWith('**', i) || text.startsWith('__', i)) {
+    if (text.startsWith('**', i) || (text.startsWith('__', i) && underscoreCanOpen(text, i, 2))) {
       const mark = text.slice(i, i + 2);
       const end = text.indexOf(mark, i + 2);
-      if (end !== -1) {
-        nodes.push(<strong key={`b-${i}`}>{parseInline(text.slice(i + 2, end))}</strong>);
+      if (end !== -1 && (mark === '**' || underscoreCanClose(text, end, 2))) {
+        nodes.push(
+          <strong key={`${keyPrefix}b-${i}`}>{parseInline(text.slice(i + 2, end), `${keyPrefix}b-${i}-`)}</strong>
+        );
         i = end + 2;
         continue;
       }
     }
 
-    if ((text[i] === '*' || text[i] === '_') && text[i + 1] !== text[i]) {
-      const mark = text[i];
-      const end = text.indexOf(mark, i + 1);
-      if (end !== -1 && text[end + 1] !== mark) {
-        nodes.push(<em key={`i-${i}`}>{parseInline(text.slice(i + 1, end))}</em>);
+    if (text[i] === '*' && text[i + 1] !== '*') {
+      const end = text.indexOf('*', i + 1);
+      if (end !== -1 && text[end + 1] !== '*') {
+        nodes.push(
+          <em key={`${keyPrefix}i-${i}`}>{parseInline(text.slice(i + 1, end), `${keyPrefix}i-${i}-`)}</em>
+        );
+        i = end + 1;
+        continue;
+      }
+    }
+
+    if (text[i] === '_' && text[i + 1] !== '_' && underscoreCanOpen(text, i, 1)) {
+      const end = text.indexOf('_', i + 1);
+      if (end !== -1 && text[end + 1] !== '_' && underscoreCanClose(text, end, 1)) {
+        nodes.push(
+          <em key={`${keyPrefix}i-${i}`}>{parseInline(text.slice(i + 1, end), `${keyPrefix}i-${i}-`)}</em>
+        );
         i = end + 1;
         continue;
       }
@@ -86,13 +129,88 @@ function renderParagraph(lines, key) {
   const children = [];
   lines.forEach((line, index) => {
     if (index > 0) children.push(<br key={`br-${key}-${index}`} />);
-    children.push(...parseInline(line));
+    children.push(...parseInline(line, `${key}-${index}-`));
   });
   return <p key={key}>{children}</p>;
 }
 
 function listItemText(line) {
   return line.replace(/^\s*(?:[-*]|\d+\.)\s+/, '');
+}
+
+function isBullet(line) {
+  return /^\s*[-*]\s+/.test(line);
+}
+
+function isOrdered(line) {
+  return /^\s*\d+\.\s+/.test(line);
+}
+
+function headingMatch(line) {
+  return /^(#{1,3})\s+(.+)$/.exec(line);
+}
+
+function renderChunk(lines, keyPrefix, blocks) {
+  let index = 0;
+  let block = 0;
+  const nextKey = () => `${keyPrefix}-${block++}`;
+
+  while (index < lines.length) {
+    const heading = headingMatch(lines[index]);
+    if (heading) {
+      const Tag = `h${heading[1].length}`;
+      const key = nextKey();
+      blocks.push(<Tag key={key}>{parseInline(heading[2], `${key}-`)}</Tag>);
+      index += 1;
+      continue;
+    }
+
+    if (isBullet(lines[index])) {
+      const items = [];
+      while (index < lines.length && isBullet(lines[index])) {
+        items.push(lines[index]);
+        index += 1;
+      }
+      const key = nextKey();
+      blocks.push(
+        <ul key={key}>
+          {items.map((line, itemIndex) => (
+            <li key={itemIndex}>{parseInline(listItemText(line), `${key}-${itemIndex}-`)}</li>
+          ))}
+        </ul>
+      );
+      continue;
+    }
+
+    if (isOrdered(lines[index])) {
+      const items = [];
+      while (index < lines.length && isOrdered(lines[index])) {
+        items.push(lines[index]);
+        index += 1;
+      }
+      const key = nextKey();
+      blocks.push(
+        <ol key={key}>
+          {items.map((line, itemIndex) => (
+            <li key={itemIndex}>{parseInline(listItemText(line), `${key}-${itemIndex}-`)}</li>
+          ))}
+        </ol>
+      );
+      continue;
+    }
+
+    const paragraph = [];
+    while (
+      index < lines.length &&
+      !headingMatch(lines[index]) &&
+      !isBullet(lines[index]) &&
+      !isOrdered(lines[index])
+    ) {
+      paragraph.push(lines[index]);
+      index += 1;
+    }
+    blocks.push(renderParagraph(paragraph, nextKey()));
+  }
 }
 
 function renderBlocks(source) {
@@ -127,38 +245,7 @@ function renderBlocks(source) {
         return index > 0 && index < all.length - 1;
       });
       if (!lines.length) return;
-      const key = `${pieceIndex}-${chunkIndex}`;
-
-      const heading = /^(#{1,3})\s+(.+)$/.exec(lines[0]);
-      if (heading && lines.length === 1) {
-        const Tag = `h${heading[1].length}`;
-        blocks.push(<Tag key={key}>{parseInline(heading[2])}</Tag>);
-        return;
-      }
-
-      if (lines.every((line) => /^\s*[-*]\s+/.test(line))) {
-        blocks.push(
-          <ul key={key}>
-            {lines.map((line, index) => (
-              <li key={index}>{parseInline(listItemText(line))}</li>
-            ))}
-          </ul>
-        );
-        return;
-      }
-
-      if (lines.every((line) => /^\s*\d+\.\s+/.test(line))) {
-        blocks.push(
-          <ol key={key}>
-            {lines.map((line, index) => (
-              <li key={index}>{parseInline(listItemText(line))}</li>
-            ))}
-          </ol>
-        );
-        return;
-      }
-
-      blocks.push(renderParagraph(lines, key));
+      renderChunk(lines, `${pieceIndex}-${chunkIndex}`, blocks);
     });
   });
 

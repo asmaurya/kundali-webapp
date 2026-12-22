@@ -43,3 +43,36 @@ test('renders a safe https link and inline code', () => {
   expect(link).toHaveAttribute('rel', 'noreferrer noopener');
   expect(screen.getByText('Shani').tagName).toBe('CODE');
 });
+
+test('leaves underscores inside words as plain text', () => {
+  render(<ChatMarkdown text={'Use snake_case_name for the field, and _honest_ talk.'} />);
+  expect(screen.getByText(/snake_case_name/)).toBeInTheDocument();
+  expect(screen.queryByText('case')).not.toBeInTheDocument();
+  expect(document.querySelector('.chat-md em')).toHaveTextContent('honest');
+});
+
+test('keeps a link whose address contains parentheses', () => {
+  render(
+    <ChatMarkdown text={'See [Ref](https://en.wikipedia.org/wiki/Foo_(bar)) for the note.'} />
+  );
+  const link = screen.getByRole('link', { name: /ref/i });
+  expect(link).toHaveAttribute('href', 'https://en.wikipedia.org/wiki/Foo_(bar)');
+  expect(screen.queryByText(/Foo_\(bar$/)).not.toBeInTheDocument();
+});
+
+test('renders a heading even when the next line is body text', () => {
+  render(<ChatMarkdown text={'## Career\nPlan carefully'} />);
+  expect(screen.getByRole('heading', { name: /career/i })).toBeInTheDocument();
+  expect(screen.getByText('Plan carefully').closest('p')).toBeTruthy();
+  expect(screen.queryByText(/## Career/)).not.toBeInTheDocument();
+});
+
+test('does not reuse inline keys across lines of one paragraph', () => {
+  const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
+  render(<ChatMarkdown text={'`a` one\n`b` two'} />);
+  const warnings = spy.mock.calls.map((call) => call.join(' ')).join('\n');
+  spy.mockRestore();
+  expect(warnings).not.toMatch(/same key/i);
+  expect(screen.getByText('a').tagName).toBe('CODE');
+  expect(screen.getByText('b').tagName).toBe('CODE');
+});
