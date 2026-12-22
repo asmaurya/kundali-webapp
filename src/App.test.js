@@ -480,24 +480,35 @@ test('kundali page shows the North Indian diamond chart when a chart exists', ()
   expect(screen.getByRole('tab', { name: /abhishek \(you\)/i })).toBeInTheDocument();
 });
 
+function inheritedMetric(proto, name, original) {
+  if (original?.get) return (node) => original.get.call(node);
+  const parent = Object.getPrototypeOf(proto);
+  return (node) => {
+    const value = parent ? Reflect.get(parent, name, node) : 0;
+    return typeof value === 'number' ? value : 0;
+  };
+}
+
 function installConversationPaneMetrics({ clientHeight = 240, scrollHeight = 960 } = {}) {
   const proto = HTMLElement.prototype;
   const originalClientHeight = Object.getOwnPropertyDescriptor(proto, 'clientHeight');
   const originalScrollHeight = Object.getOwnPropertyDescriptor(proto, 'scrollHeight');
+  const readClientHeight = inheritedMetric(proto, 'clientHeight', originalClientHeight);
+  const readScrollHeight = inheritedMetric(proto, 'scrollHeight', originalScrollHeight);
   const isPane = (node) => node?.classList?.contains('conversation__messages');
 
   Object.defineProperty(proto, 'clientHeight', {
     configurable: true,
     get() {
       if (isPane(this)) return clientHeight;
-      return originalClientHeight ? originalClientHeight.get.call(this) : 0;
+      return readClientHeight(this);
     },
   });
   Object.defineProperty(proto, 'scrollHeight', {
     configurable: true,
     get() {
       if (isPane(this)) return scrollHeight;
-      return originalScrollHeight ? originalScrollHeight.get.call(this) : 0;
+      return readScrollHeight(this);
     },
   });
 
@@ -554,6 +565,38 @@ test('chat pins the conversation pane to the latest message after a send', async
   }
 });
 
+test('conversation pane metric stub keeps inherited sizes for other elements', () => {
+  const elementProto = Element.prototype;
+  const originalClientHeight = Object.getOwnPropertyDescriptor(elementProto, 'clientHeight');
+  const originalScrollHeight = Object.getOwnPropertyDescriptor(elementProto, 'scrollHeight');
+  Object.defineProperty(elementProto, 'clientHeight', {
+    configurable: true,
+    get() {
+      return 48;
+    },
+  });
+  Object.defineProperty(elementProto, 'scrollHeight', {
+    configurable: true,
+    get() {
+      return 96;
+    },
+  });
+  const restoreMetrics = installConversationPaneMetrics();
+  try {
+    const input = document.createElement('input');
+    const pane = document.createElement('div');
+    pane.className = 'conversation__messages';
+    expect(input.clientHeight).toBe(48);
+    expect(input.scrollHeight).toBe(96);
+    expect(pane.clientHeight).toBe(240);
+    expect(pane.scrollHeight).toBe(960);
+  } finally {
+    restoreMetrics();
+    if (originalClientHeight) Object.defineProperty(elementProto, 'clientHeight', originalClientHeight);
+    if (originalScrollHeight) Object.defineProperty(elementProto, 'scrollHeight', originalScrollHeight);
+  }
+});
+
 test('chat does not yank the reader if they scroll up while an answer is arriving', async () => {
   seedScrollConversation('scroll-2', 'Relationship thread', [
     { role: 'user', text: 'What does my chart say about partnership?' },
@@ -603,6 +646,7 @@ test('chat does not yank the reader if they scroll up while an answer is arrivin
     expect(pane.scrollTop).toBe(0);
   } finally {
     releaseChat();
+    global.fetch = previousFetch;
     restoreMetrics();
   }
 });
