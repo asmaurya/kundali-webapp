@@ -57,7 +57,7 @@ test('keeps a link whose address contains parentheses', () => {
   );
   const link = screen.getByRole('link', { name: /ref/i });
   expect(link).toHaveAttribute('href', 'https://en.wikipedia.org/wiki/Foo_(bar)');
-  expect(screen.queryByText(/Foo_\(bar$/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/\[Ref\]/)).not.toBeInTheDocument();
 });
 
 test('renders a heading even when the next line is body text', () => {
@@ -69,10 +69,45 @@ test('renders a heading even when the next line is body text', () => {
 
 test('does not reuse inline keys across lines of one paragraph', () => {
   const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
-  render(<ChatMarkdown text={'`a` one\n`b` two'} />);
-  const warnings = spy.mock.calls.map((call) => call.join(' ')).join('\n');
-  spy.mockRestore();
+  let warnings = '';
+  try {
+    render(<ChatMarkdown text={'`a` one\n`b` two'} />);
+    warnings = spy.mock.calls.map((call) => call.join(' ')).join('\n');
+  } finally {
+    spy.mockRestore();
+  }
   expect(warnings).not.toMatch(/same key/i);
   expect(screen.getByText('a').tagName).toBe('CODE');
   expect(screen.getByText('b').tagName).toBe('CODE');
+});
+
+test('renders triple-asterisk text as bold italic', () => {
+  render(<ChatMarkdown text={'Keep ***patient*** work.'} />);
+  const em = screen.getByText('patient');
+  expect(em.tagName).toBe('EM');
+  expect(em.closest('strong')).toBeTruthy();
+  expect(screen.queryByText(/\*/)).not.toBeInTheDocument();
+});
+
+test('leaves spaced asterisks in arithmetic as plain text', () => {
+  render(<ChatMarkdown text={'2 * 3 = 6 and 4 * 5 = 20'} />);
+  expect(screen.getByText('2 * 3 = 6 and 4 * 5 = 20')).toBeInTheDocument();
+  expect(document.querySelector('.chat-md em')).toBeNull();
+});
+
+test('drops a quoted link title from the address', () => {
+  render(<ChatMarkdown text={'Open [site](https://example.com "Home").'} />);
+  expect(screen.getByRole('link', { name: /site/i })).toHaveAttribute('href', 'https://example.com');
+});
+
+test('renders a link whose label contains brackets', () => {
+  render(<ChatMarkdown text={'Read [see [docs]](https://example.com/docs).'} />);
+  const link = screen.getByRole('link', { name: /see \[docs\]/i });
+  expect(link).toHaveAttribute('href', 'https://example.com/docs');
+});
+
+test('closes underscore italic around an inner underscore', () => {
+  render(<ChatMarkdown text={'Use _file_name_ in the note.'} />);
+  expect(screen.getByText('file_name').tagName).toBe('EM');
+  expect(screen.queryByText(/_file_name_/)).not.toBeInTheDocument();
 });
