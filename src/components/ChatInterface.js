@@ -18,6 +18,25 @@ function readFamilyChips() {
   return listProfiles().filter((p) => !p.isSelf);
 }
 
+/** Stay pinned while the reader is this close to the latest bubble. */
+export const NEAR_BOTTOM_PX = 96;
+
+export function isNearBottom(pane, threshold = NEAR_BOTTOM_PX) {
+  if (!pane) return true;
+  return pane.scrollHeight - pane.scrollTop - pane.clientHeight < threshold;
+}
+
+export function pinPaneToBottom(pane) {
+  if (!pane) return;
+  pane.scrollTop = pane.scrollHeight;
+}
+
+function messageScrollSignature(messages = []) {
+  return messages
+    .map((message) => `${message.role}:${(message.text || '').length}:${(message.sources || []).length}`)
+    .join('|');
+}
+
 function ChatInterface() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -35,6 +54,8 @@ function ChatInterface() {
   const [familyChips, setFamilyChips] = useState(() => readFamilyChips());
   const [sandboxMode, setSandboxMode] = useState(false);
   const inputRef = useRef(null);
+  const messagesPaneRef = useRef(null);
+  const stickToBottomRef = useRef(true);
   const requested = location.state && (location.state.astrologerId || location.state.forceNew);
   const requestedHandled = useRef(false);
 
@@ -103,10 +124,39 @@ function ChatInterface() {
   const astrologer = ASSISTANT;
   const isStreamingThis = streamingId === active.id;
   const followUps = followUpsFor(active.id);
+  const scrollSignature = messageScrollSignature(active.messages);
+
+  // Opening a thread always starts at the latest message.
+  useEffect(() => {
+    stickToBottomRef.current = true;
+  }, [active.id]);
+
+  useEffect(() => {
+    const pane = messagesPaneRef.current;
+    if (!pane) return undefined;
+    const onScroll = () => {
+      stickToBottomRef.current = isNearBottom(pane);
+    };
+    pane.addEventListener('scroll', onScroll, { passive: true });
+    return () => pane.removeEventListener('scroll', onScroll);
+  }, [active.id]);
+
+  // Keep the latest bubble in view as the user sends, the answer streams,
+  // sources land, or follow-up chips change the composer height.
+  useEffect(() => {
+    if (!stickToBottomRef.current) return undefined;
+    const pane = messagesPaneRef.current;
+    if (!pane) return undefined;
+    const frame = requestAnimationFrame(() => {
+      if (stickToBottomRef.current) pinPaneToBottom(pane);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [active.id, scrollSignature, streamingId, followUps.length, sandboxMode]);
 
   const submit = (event) => {
     event.preventDefault();
     if (!draft.trim()) return;
+    stickToBottomRef.current = true;
     sendMessage(draft);
     setDraft('');
   };
@@ -147,7 +197,7 @@ function ChatInterface() {
           </Box>
         </header>
 
-        <Box className="conversation__messages">
+        <Box className="conversation__messages" ref={messagesPaneRef}>
           <Box className="conversation__inner">
             <Box className="conversation__date">Today</Box>
 

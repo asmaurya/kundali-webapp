@@ -479,3 +479,130 @@ test('kundali page shows the North Indian diamond chart when a chart exists', ()
   expect(screen.getByText(/north indian whole-sign chart/i)).toBeInTheDocument();
   expect(screen.getByRole('tab', { name: /abhishek \(you\)/i })).toBeInTheDocument();
 });
+
+function installConversationPaneMetrics({ clientHeight = 240, scrollHeight = 960 } = {}) {
+  const proto = HTMLElement.prototype;
+  const originalClientHeight = Object.getOwnPropertyDescriptor(proto, 'clientHeight');
+  const originalScrollHeight = Object.getOwnPropertyDescriptor(proto, 'scrollHeight');
+  const isPane = (node) => node?.classList?.contains('conversation__messages');
+
+  Object.defineProperty(proto, 'clientHeight', {
+    configurable: true,
+    get() {
+      if (isPane(this)) return clientHeight;
+      return originalClientHeight ? originalClientHeight.get.call(this) : 0;
+    },
+  });
+  Object.defineProperty(proto, 'scrollHeight', {
+    configurable: true,
+    get() {
+      if (isPane(this)) return scrollHeight;
+      return originalScrollHeight ? originalScrollHeight.get.call(this) : 0;
+    },
+  });
+
+  return () => {
+    if (originalClientHeight) Object.defineProperty(proto, 'clientHeight', originalClientHeight);
+    else delete proto.clientHeight;
+    if (originalScrollHeight) Object.defineProperty(proto, 'scrollHeight', originalScrollHeight);
+    else delete proto.scrollHeight;
+  };
+}
+
+function seedScrollConversation(id, title, extraMessages) {
+  const { saveConversations, saveActiveId } = require('./betaSession');
+  saveConversations([
+    {
+      id,
+      astrologerId: 'vedika',
+      title,
+      updated: 'Just now',
+      messages: [
+        { role: 'bot', text: 'Namaste. Your birth chart is ready.' },
+        ...extraMessages,
+      ],
+    },
+  ]);
+  saveActiveId(id);
+}
+
+test('chat pins the conversation pane to the latest message after a send', async () => {
+  seedScrollConversation('scroll-1', 'Long career thread', [
+    { role: 'user', text: 'How is my career looking this year?' },
+    { role: 'bot', text: 'Saturn asks for patient, structured work rather than a sudden leap.' },
+  ]);
+  const restoreMetrics = installConversationPaneMetrics();
+  try {
+    renderApp('/chat');
+    const pane = conversation().querySelector('.conversation__messages');
+    pane.scrollTop = 0;
+
+    const input = screen.getByPlaceholderText(/ask about your chart/i);
+    fireEvent.change(input, { target: { value: 'Should I change jobs in March?' } });
+    fireEvent.submit(input.closest('form'));
+
+    await waitFor(() => {
+      expect(
+        within(conversation()).getByText(/gradual progress rather than a sudden breakthrough/i)
+      ).toBeInTheDocument();
+    });
+    await waitFor(() => {
+      expect(pane.scrollTop).toBe(pane.scrollHeight);
+    });
+  } finally {
+    restoreMetrics();
+  }
+});
+
+test('chat does not yank the reader if they scroll up while an answer is arriving', async () => {
+  seedScrollConversation('scroll-2', 'Relationship thread', [
+    { role: 'user', text: 'What does my chart say about partnership?' },
+    { role: 'bot', text: 'Venus in the seventh house favours honest conversation.' },
+  ]);
+
+  let releaseChat;
+  const chatGate = new Promise((resolve) => {
+    releaseChat = resolve;
+  });
+  const previousFetch = global.fetch;
+  global.fetch = jest.fn(async (input, init) => {
+    if (String(input).includes('/api/chat')) {
+      await chatGate;
+    }
+    return previousFetch(input, init);
+  });
+
+  const restoreMetrics = installConversationPaneMetrics();
+  try {
+    renderApp('/chat');
+    const pane = conversation().querySelector('.conversation__messages');
+    await waitFor(() => {
+      expect(pane.scrollTop).toBe(pane.scrollHeight);
+    });
+
+    const input = screen.getByPlaceholderText(/ask about your chart/i);
+    fireEvent.change(input, { target: { value: 'Should I wait before deciding?' } });
+    fireEvent.submit(input.closest('form'));
+
+    await waitFor(() => {
+      expect(within(conversation()).getByText(/should i wait before deciding/i)).toBeInTheDocument();
+    });
+    await waitFor(() => {
+      expect(pane.scrollTop).toBe(pane.scrollHeight);
+    });
+
+    pane.scrollTop = 0;
+    fireEvent.scroll(pane);
+    releaseChat();
+
+    await waitFor(() => {
+      expect(
+        within(conversation()).getByText(/gradual progress rather than a sudden breakthrough/i)
+      ).toBeInTheDocument();
+    });
+    expect(pane.scrollTop).toBe(0);
+  } finally {
+    releaseChat();
+    restoreMetrics();
+  }
+});
