@@ -479,3 +479,174 @@ test('kundali page shows the North Indian diamond chart when a chart exists', ()
   expect(screen.getByText(/north indian whole-sign chart/i)).toBeInTheDocument();
   expect(screen.getByRole('tab', { name: /abhishek \(you\)/i })).toBeInTheDocument();
 });
+
+function inheritedMetric(proto, name, original) {
+  if (original?.get) return (node) => original.get.call(node);
+  const parent = Object.getPrototypeOf(proto);
+  return (node) => {
+    const value = parent ? Reflect.get(parent, name, node) : 0;
+    return typeof value === 'number' ? value : 0;
+  };
+}
+
+function installConversationPaneMetrics({ clientHeight = 240, scrollHeight = 960 } = {}) {
+  const proto = HTMLElement.prototype;
+  const originalClientHeight = Object.getOwnPropertyDescriptor(proto, 'clientHeight');
+  const originalScrollHeight = Object.getOwnPropertyDescriptor(proto, 'scrollHeight');
+  const readClientHeight = inheritedMetric(proto, 'clientHeight', originalClientHeight);
+  const readScrollHeight = inheritedMetric(proto, 'scrollHeight', originalScrollHeight);
+  const isPane = (node) => node?.classList?.contains('conversation__messages');
+
+  Object.defineProperty(proto, 'clientHeight', {
+    configurable: true,
+    get() {
+      if (isPane(this)) return clientHeight;
+      return readClientHeight(this);
+    },
+  });
+  Object.defineProperty(proto, 'scrollHeight', {
+    configurable: true,
+    get() {
+      if (isPane(this)) return scrollHeight;
+      return readScrollHeight(this);
+    },
+  });
+
+  return () => {
+    if (originalClientHeight) Object.defineProperty(proto, 'clientHeight', originalClientHeight);
+    else delete proto.clientHeight;
+    if (originalScrollHeight) Object.defineProperty(proto, 'scrollHeight', originalScrollHeight);
+    else delete proto.scrollHeight;
+  };
+}
+
+function seedScrollConversation(id, title, extraMessages) {
+  const { saveConversations, saveActiveId } = require('./betaSession');
+  saveConversations([
+    {
+      id,
+      astrologerId: 'vedika',
+      title,
+      updated: 'Just now',
+      messages: [
+        { role: 'bot', text: 'Namaste. Your birth chart is ready.' },
+        ...extraMessages,
+      ],
+    },
+  ]);
+  saveActiveId(id);
+}
+
+test('chat pins the conversation pane to the latest message after a send', async () => {
+  seedScrollConversation('scroll-1', 'Long career thread', [
+    { role: 'user', text: 'How is my career looking this year?' },
+    { role: 'bot', text: 'Saturn asks for patient, structured work rather than a sudden leap.' },
+  ]);
+  const restoreMetrics = installConversationPaneMetrics();
+  try {
+    renderApp('/chat');
+    const pane = conversation().querySelector('.conversation__messages');
+    pane.scrollTop = 0;
+
+    const input = screen.getByPlaceholderText(/ask about your chart/i);
+    fireEvent.change(input, { target: { value: 'Should I change jobs in March?' } });
+    fireEvent.submit(input.closest('form'));
+
+    await waitFor(() => {
+      expect(
+        within(conversation()).getByText(/gradual progress rather than a sudden breakthrough/i)
+      ).toBeInTheDocument();
+    });
+    await waitFor(() => {
+      expect(pane.scrollTop).toBe(pane.scrollHeight);
+    });
+  } finally {
+    restoreMetrics();
+  }
+});
+
+test('conversation pane metric stub keeps inherited sizes for other elements', () => {
+  const elementProto = Element.prototype;
+  const originalClientHeight = Object.getOwnPropertyDescriptor(elementProto, 'clientHeight');
+  const originalScrollHeight = Object.getOwnPropertyDescriptor(elementProto, 'scrollHeight');
+  Object.defineProperty(elementProto, 'clientHeight', {
+    configurable: true,
+    get() {
+      return 48;
+    },
+  });
+  Object.defineProperty(elementProto, 'scrollHeight', {
+    configurable: true,
+    get() {
+      return 96;
+    },
+  });
+  const restoreMetrics = installConversationPaneMetrics();
+  try {
+    const input = document.createElement('input');
+    const pane = document.createElement('div');
+    pane.className = 'conversation__messages';
+    expect(input.clientHeight).toBe(48);
+    expect(input.scrollHeight).toBe(96);
+    expect(pane.clientHeight).toBe(240);
+    expect(pane.scrollHeight).toBe(960);
+  } finally {
+    restoreMetrics();
+    if (originalClientHeight) Object.defineProperty(elementProto, 'clientHeight', originalClientHeight);
+    if (originalScrollHeight) Object.defineProperty(elementProto, 'scrollHeight', originalScrollHeight);
+  }
+});
+
+test('chat does not yank the reader if they scroll up while an answer is arriving', async () => {
+  seedScrollConversation('scroll-2', 'Relationship thread', [
+    { role: 'user', text: 'What does my chart say about partnership?' },
+    { role: 'bot', text: 'Venus in the seventh house favours honest conversation.' },
+  ]);
+
+  let releaseChat;
+  const chatGate = new Promise((resolve) => {
+    releaseChat = resolve;
+  });
+  const previousFetch = global.fetch;
+  global.fetch = jest.fn(async (input, init) => {
+    if (String(input).includes('/api/chat')) {
+      await chatGate;
+    }
+    return previousFetch(input, init);
+  });
+
+  const restoreMetrics = installConversationPaneMetrics();
+  try {
+    renderApp('/chat');
+    const pane = conversation().querySelector('.conversation__messages');
+    await waitFor(() => {
+      expect(pane.scrollTop).toBe(pane.scrollHeight);
+    });
+
+    const input = screen.getByPlaceholderText(/ask about your chart/i);
+    fireEvent.change(input, { target: { value: 'Should I wait before deciding?' } });
+    fireEvent.submit(input.closest('form'));
+
+    await waitFor(() => {
+      expect(within(conversation()).getByText(/should i wait before deciding/i)).toBeInTheDocument();
+    });
+    await waitFor(() => {
+      expect(pane.scrollTop).toBe(pane.scrollHeight);
+    });
+
+    pane.scrollTop = 0;
+    fireEvent.scroll(pane);
+    releaseChat();
+
+    await waitFor(() => {
+      expect(
+        within(conversation()).getByText(/gradual progress rather than a sudden breakthrough/i)
+      ).toBeInTheDocument();
+    });
+    expect(pane.scrollTop).toBe(0);
+  } finally {
+    releaseChat();
+    global.fetch = previousFetch;
+    restoreMetrics();
+  }
+});
