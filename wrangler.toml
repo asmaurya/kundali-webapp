@@ -21,7 +21,7 @@ compatibility_date = "2025-11-01"
 # Non-secret LLM routing (NVIDIA NIM). API key stays a Worker secret.
 [vars]
 OPENAI_BASE_URL = "https://integrate.api.nvidia.com/v1"
-OPENAI_MODEL = "nvidia/nemotron-3.5-bolt-e4b"
+OPENAI_MODEL = "nvidia/nemotron-3.5-lightning-30b-a3b"
 WORKER_BUILD = "hindu-graha-glyphs"
 CHART_API_URL = "https://kundali-chart-api.vercel.app"
 # Override in dashboard or via `wrangler secret put MASTER_PROMPT` for a longer prompt.

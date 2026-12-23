@@ -22,7 +22,7 @@ function ChatInterface() {
   const location = useLocation();
   const navigate = useNavigate();
   const { t } = useLocale();
-  const { conversations, active, openConversation, startChat, sendMessage } = useChat();
+  const { conversations, active, openConversation, startChat, sendMessage, replying } = useChat();
   const [draft, setDraft] = useState('');
   const [familyChips, setFamilyChips] = useState(() => readFamilyChips());
   const inputRef = useRef(null);
@@ -73,7 +73,7 @@ function ChatInterface() {
 
   const submit = (event) => {
     event.preventDefault();
-    if (!draft.trim()) return;
+    if (!draft.trim() || replying) return;
     sendMessage(draft);
     setDraft('');
   };
@@ -150,6 +150,12 @@ function ChatInterface() {
                 </Box>
               </Box>
             ))}
+            {replying ? (
+              <Box className="msg" aria-live="polite">
+                <span className="msg__avatar">{astrologer.initials}</span>
+                <Box className="msg__bubble msg__bubble--bot msg__bubble--pending">{t('readingChart')}</Box>
+              </Box>
+            ) : null}
           </Box>
         </Box>
 
@@ -223,7 +229,7 @@ function ChatInterface() {
               type="submit"
               className="composer__send"
               aria-label="Send message"
-              disabled={!draft.trim()}
+              disabled={!draft.trim() || replying}
             >
               <SendIcon sx={{ fontSize: 17 }} />
             </button>

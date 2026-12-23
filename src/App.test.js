@@ -519,6 +519,54 @@ test('returning users with a completed session land on chat from splash', () => 
   expect(screen.getByPlaceholderText(/ask about your chart/i)).toBeInTheDocument();
 });
 
+test('chat shows a reading state until the oracle reply arrives', async () => {
+  const originalFetch = global.fetch;
+  let releaseChat;
+  const chatGate = new Promise((resolve) => {
+    releaseChat = resolve;
+  });
+  global.fetch = jest.fn(async (input, init) => {
+    const url = String(input);
+    if (url.includes('/api/chat')) {
+      await chatGate;
+      const body = JSON.parse(init.body);
+      return {
+        ok: true,
+        async json() {
+          return {
+            text: `A grounded reading for “${body.question}”.`,
+            provider: 'nvidia',
+            used_llm: true,
+          };
+        },
+        async text() {
+          return JSON.stringify({
+            text: `A grounded reading for “${body.question}”.`,
+            provider: 'nvidia',
+            used_llm: true,
+          });
+        },
+      };
+    }
+    return originalFetch(input, init);
+  });
+
+  renderApp('/chat');
+  fireEvent.click(screen.getAllByRole('button', { name: /^new chat$/i })[0]);
+  const input = screen.getByPlaceholderText(/ask about your chart/i);
+  fireEvent.change(input, { target: { value: 'What should I focus on this week?' } });
+  fireEvent.submit(input.closest('form'));
+
+  expect(await screen.findByText(/reading your chart/i)).toBeInTheDocument();
+  expect(within(conversation()).queryByText(/grounded reading/i)).not.toBeInTheDocument();
+
+  releaseChat();
+  await waitFor(() => {
+    expect(within(conversation()).getByText(/grounded reading/i)).toBeInTheDocument();
+  });
+  expect(screen.queryByText(/reading your chart/i)).not.toBeInTheDocument();
+}, 15000);
+
 test('chats persist across remounts', async () => {
   const { unmount } = renderApp('/chat');
   fireEvent.click(screen.getAllByRole('button', { name: /^new chat$/i })[0]);
