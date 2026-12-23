@@ -94,6 +94,34 @@ export function clearBetaSession() {
   });
 }
 
+/** Remove every Kundali record stored on this device, including the chart. */
+export function clearAllLocalData() {
+  const keys = [];
+  for (let index = 0; index < window.localStorage.length; index += 1) {
+    const key = window.localStorage.key(index);
+    if (key && key.startsWith('kundali.')) keys.push(key);
+  }
+  keys.forEach((key) => window.localStorage.removeItem(key));
+  try {
+    window.sessionStorage.removeItem('kundali.adminToken');
+  } catch {
+    /* sessionStorage can be unavailable */
+  }
+}
+
+export function emptyAccountSnapshot() {
+  return {
+    settings: { locale: 'en' },
+    birth: null,
+    chart: null,
+    onboardingComplete: false,
+    conversations: [],
+    activeId: null,
+    family: [],
+    updatedAt: new Date().toISOString(),
+  };
+}
+
 export function loadConversations() {
   return readJson(STORAGE_KEYS.conversations, null);
 }

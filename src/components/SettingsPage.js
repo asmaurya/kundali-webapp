@@ -1,14 +1,18 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Box, Button, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import TuneIcon from '@mui/icons-material/Tune';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
+import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined';
 import { useNavigate } from 'react-router-dom';
 import { useLocale } from '../i18n/LocaleContext';
+import AppModal from './AppModal';
 
-function SettingsPage({ onBack }) {
+function SettingsPage({ onBack, onClearAllData }) {
   const navigate = useNavigate();
   const { locale, setLocale, t, locales, syncStatus } = useLocale();
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [clearing, setClearing] = useState(false);
 
   const statusLabel =
     syncStatus === 'synced'
@@ -18,6 +22,17 @@ function SettingsPage({ onBack }) {
         : syncStatus === 'error'
           ? t('syncFailed')
           : t('savedLocal');
+
+  const confirmDelete = async () => {
+    if (clearing || !onClearAllData) return;
+    setClearing(true);
+    try {
+      await onClearAllData();
+    } finally {
+      setClearing(false);
+      setConfirmClear(false);
+    }
+  };
 
   return (
     <Box className="stack-page">
@@ -96,7 +111,41 @@ function SettingsPage({ onBack }) {
             Open LLM Lab
           </Button>
         </Box>
+
+        <Box className="panel" sx={{ mt: 2.5 }}>
+          <Typography sx={{ fontWeight: 700, color: '#1E1B2E' }}>{t('clearAllTitle')}</Typography>
+          <Typography sx={{ mt: 0.5, fontSize: 14, color: '#4A4560' }}>{t('clearAllHelp')}</Typography>
+          <Button
+            startIcon={<DeleteOutlinedIcon />}
+            onClick={() => setConfirmClear(true)}
+            sx={{ mt: 2, textTransform: 'none', color: '#9B2C2C' }}
+          >
+            {t('clearAllData')}
+          </Button>
+        </Box>
       </Box>
+
+      <AppModal
+        open={confirmClear}
+        onClose={() => !clearing && setConfirmClear(false)}
+        title={t('clearAllConfirmTitle')}
+        actions={
+          <>
+            <Button onClick={() => setConfirmClear(false)} disabled={clearing} sx={{ textTransform: 'none' }}>
+              {t('cancel')}
+            </Button>
+            <Button
+              onClick={confirmDelete}
+              disabled={clearing}
+              sx={{ textTransform: 'none', color: '#9B2C2C', fontWeight: 700 }}
+            >
+              {t('clearAllData')}
+            </Button>
+          </>
+        }
+      >
+        <Typography sx={{ fontSize: 15, color: '#3A3550' }}>{t('clearAllConfirmBody')}</Typography>
+      </AppModal>
     </Box>
   );
 }
