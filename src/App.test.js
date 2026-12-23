@@ -747,3 +747,53 @@ test('chat window renders markdown in a saved answer', () => {
   expect(within(conversation()).queryByText(/\*\*patient\*\*/)).not.toBeInTheDocument();
 });
 
+test('chat header can download the open conversation as json', async () => {
+  const { saveConversations, saveActiveId } = require('./betaSession');
+  saveConversations([
+    {
+      id: 'export-1',
+      astrologerId: 'astro-chat',
+      title: 'Career thread',
+      updated: 'Just now',
+      messages: [
+        { role: 'user', text: 'Should I change jobs this year?' },
+        { role: 'bot', text: 'Saturn asks for patient work in the tenth house.' },
+      ],
+    },
+  ]);
+  saveActiveId('export-1');
+  const blobs = [];
+  const createObjectURL = jest.fn((blob) => {
+    blobs.push(blob);
+    return 'blob:chat-export';
+  });
+  const revokeObjectURL = jest.fn();
+  const originalCreate = URL.createObjectURL;
+  const originalRevoke = URL.revokeObjectURL;
+  URL.createObjectURL = createObjectURL;
+  URL.revokeObjectURL = revokeObjectURL;
+  const click = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+  try {
+    renderApp('/chat');
+    fireEvent.click(screen.getByRole('button', { name: /download chat/i }));
+    expect(click).toHaveBeenCalled();
+    expect(createObjectURL).toHaveBeenCalled();
+    const payload = JSON.parse(await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsText(blobs[0]);
+    }));
+    expect(payload.chat.id).toBe('export-1');
+    expect(payload.chat.title).toBe('Career thread');
+    expect(payload.chat.messages).toEqual([
+      { role: 'user', text: 'Should I change jobs this year?' },
+      { role: 'bot', text: 'Saturn asks for patient work in the tenth house.' },
+    ]);
+    expect(click.mock.instances[0].download).toBe('career-thread.json');
+  } finally {
+    click.mockRestore();
+    URL.createObjectURL = originalCreate;
+    URL.revokeObjectURL = originalRevoke;
+  }
+}, 15000);

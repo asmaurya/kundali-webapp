@@ -512,9 +512,14 @@
 
 .conversation__actions {
   display: flex;
+  flex: 0 0 auto;
   gap: 12px;
   align-items: center;
   margin-left: auto;
+}
+
+.conversation__actions .MuiButton-root {
+  white-space: nowrap;
 }
 
 .conversation__price {
