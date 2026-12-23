@@ -723,3 +723,27 @@ test('settings asks before clearing all local data and then returns to onboardin
     expect(window.localStorage.getItem('kundali.beta.memoryFacts')).toBeNull();
   });
 }, 30000);
+
+test('chat window renders markdown in a saved answer', () => {
+  const { saveConversations, saveActiveId } = require('./betaSession');
+  saveConversations([
+    {
+      id: 'md-1',
+      astrologerId: 'astro-chat',
+      title: 'Career thread',
+      updated: 'Just now',
+      messages: [
+        {
+          role: 'bot',
+          text: 'Saturn asks for **patient** work.\n\n- Tenth house\n- Current dasha',
+        },
+      ],
+    },
+  ]);
+  saveActiveId('md-1');
+  renderApp('/chat');
+  expect(within(conversation()).getByText('patient').tagName).toBe('STRONG');
+  expect(within(conversation()).getByText('Tenth house').closest('li')).toBeTruthy();
+  expect(within(conversation()).queryByText(/\*\*patient\*\*/)).not.toBeInTheDocument();
+});
+
