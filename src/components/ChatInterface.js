@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Box, IconButton, Tooltip, Typography } from '@mui/material';
+import { Box, Button, IconButton, Tooltip, Typography } from '@mui/material';
 import { useLocation, useNavigate } from 'react-router-dom';
 import AttachFileIcon from '@mui/icons-material/AttachFile';
 import SendIcon from '@mui/icons-material/Send';
@@ -8,7 +8,9 @@ import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder';
 import HealthAndSafetyIcon from '@mui/icons-material/HealthAndSafety';
 import SpaIcon from '@mui/icons-material/Spa';
 import StarBorderIcon from '@mui/icons-material/StarBorder';
+import DownloadIcon from '@mui/icons-material/Download';
 import { ASSISTANT, useChat } from '../chatStore';
+import { downloadChatJson } from '../lib/chatExport';
 import { health } from '../api';
 import { useLocale } from '../i18n/LocaleContext';
 import { ensureFamilySeeds, listProfiles } from '../lib/profiles';
@@ -194,6 +196,16 @@ function ChatInterface() {
               />
               {isStreamingThis ? 'Reading your chart…' : `Online · ${astrologer.speciality}`}
             </Box>
+          </Box>
+          <Box className="conversation__actions">
+            <Button
+              variant="outlined"
+              size="small"
+              startIcon={<DownloadIcon />}
+              onClick={() => downloadChatJson(active, astrologer)}
+            >
+              {t('downloadChat')}
+            </Button>
           </Box>
         </header>
 
