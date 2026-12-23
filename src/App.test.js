@@ -8,6 +8,8 @@ import {
   BETA_INVITE_CODE,
   STORAGE_KEYS,
   clearBetaSession,
+  getChart,
+  saveChart,
   seedCompletedBetaSession,
 } from './betaSession';
 
@@ -650,3 +652,26 @@ test('chat does not yank the reader if they scroll up while an answer is arrivin
     restoreMetrics();
   }
 });
+test('settings asks before clearing all local data and then returns to onboarding', async () => {
+  saveChart({ lagna: 'Mesha', source: 'test' });
+  window.localStorage.setItem('kundali.beta.memoryFacts', JSON.stringify([{ id: 'm1', text: 'Prefers gradual career moves' }]));
+  renderApp('/settings');
+
+  fireEvent.click(screen.getByRole('button', { name: /clear all data/i }));
+  expect(screen.getByRole('dialog', { name: /clear all data/i })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: /^cancel$/i }));
+  expect(screen.queryByRole('dialog', { name: /clear all data/i })).not.toBeInTheDocument();
+  expect(getChart()).toEqual({ lagna: 'Mesha', source: 'test' });
+
+  fireEvent.click(screen.getByRole('button', { name: /clear all data/i }));
+  fireEvent.click(within(screen.getByRole('dialog', { name: /clear all data/i })).getByRole('button', { name: /clear all data/i }));
+  await waitFor(() => {
+    expect(screen.getByRole('button', { name: /get started/i })).toBeInTheDocument();
+  });
+  await waitFor(() => {
+    expect(window.localStorage.getItem(STORAGE_KEYS.chart)).toBeNull();
+    expect(window.localStorage.getItem(STORAGE_KEYS.session)).toBeNull();
+    expect(window.localStorage.getItem(STORAGE_KEYS.conversations)).toBeNull();
+    expect(window.localStorage.getItem('kundali.beta.memoryFacts')).toBeNull();
+  });
+}, 30000);

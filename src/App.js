@@ -27,7 +27,9 @@ import { fetchRemoteAccount, pushRemoteAccount } from './api';
 import {
   applyRemoteAccount,
   buildAccountSnapshot,
+  clearAllLocalData,
   clearBetaSession,
+  emptyAccountSnapshot,
   getBirthDetails,
   getSession,
   isInvited,
@@ -177,6 +179,25 @@ function AppShell() {
     setDrawerOpen(false);
     setExpanded(false);
     navigate('/splash', { replace: true });
+  }, [navigate, resetChats]);
+
+  const handleClearAllData = useCallback(async () => {
+    const current = getSession();
+    if (current) {
+      await Promise.race([
+        pushRemoteAccount(current, emptyAccountSnapshot()),
+        new Promise((resolve) => window.setTimeout(resolve, 2000)),
+      ]);
+    }
+    resetChats();
+    clearAllLocalData();
+    setSession(null);
+    setOnboarded(false);
+    setDrawerOpen(false);
+    setExpanded(false);
+    navigate('/splash', { replace: true });
+    // Chat state writes itself back on the next render; wipe again after that.
+    window.setTimeout(() => clearAllLocalData(), 0);
   }, [navigate, resetChats]);
 
   const handleInviteSuccess = useCallback(
@@ -370,7 +391,7 @@ function AppShell() {
               path="/settings"
               element={
                 <RequireOnboarding>
-                  <SettingsPage onBack={() => navigate('/')} />
+                  <SettingsPage onBack={() => navigate('/')} onClearAllData={handleClearAllData} />
                 </RequireOnboarding>
               }
             />
