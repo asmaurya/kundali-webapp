@@ -21,6 +21,23 @@ function readFamilyChips() {
   return listProfiles().filter((p) => !p.isSelf);
 }
 
+/** Stay pinned while the reader is this close to the latest bubble. */
+export const NEAR_BOTTOM_PX = 96;
+
+export function isNearBottom(pane, threshold = NEAR_BOTTOM_PX) {
+  if (!pane) return true;
+  return pane.scrollHeight - pane.scrollTop - pane.clientHeight < threshold;
+}
+
+export function pinPaneToBottom(pane) {
+  if (!pane) return;
+  pane.scrollTop = pane.scrollHeight;
+}
+
+function messageScrollSignature(messages = []) {
+  return messages.map((message) => `${message.role}:${(message.text || '').length}`).join('|');
+}
+
 function ChatInterface() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -29,6 +46,9 @@ function ChatInterface() {
   const [draft, setDraft] = useState('');
   const [familyChips, setFamilyChips] = useState(() => readFamilyChips());
   const inputRef = useRef(null);
+  const messagesPaneRef = useRef(null);
+  const stickToBottomRef = useRef(true);
+  const pinningRef = useRef(false);
   const requested = location.state && location.state.astrologerId;
   const requestedHandled = useRef(false);
 
@@ -73,10 +93,45 @@ function ChatInterface() {
   }, [requested, conversations, openConversation, startChat]);
 
   const astrologer = ASTROLOGERS[active.astrologerId] || ASTROLOGERS['astro-chat'];
+  const scrollSignature = `${messageScrollSignature(active.messages)}|${replying ? '1' : '0'}`;
+
+  // Opening a thread always starts at the latest message.
+  useEffect(() => {
+    stickToBottomRef.current = true;
+  }, [active.id]);
+
+  useEffect(() => {
+    const pane = messagesPaneRef.current;
+    if (!pane) return undefined;
+    const onScroll = () => {
+      if (pinningRef.current) return;
+      stickToBottomRef.current = isNearBottom(pane);
+    };
+    pane.addEventListener('scroll', onScroll, { passive: true });
+    return () => pane.removeEventListener('scroll', onScroll);
+  }, [active.id]);
+
+  // Keep the latest bubble in view when the thread opens, the user sends, or a reply arrives.
+  useEffect(() => {
+    if (!stickToBottomRef.current) return undefined;
+    const pane = messagesPaneRef.current;
+    if (!pane) return undefined;
+    const frame = requestAnimationFrame(() => {
+      if (!stickToBottomRef.current) return;
+      pinningRef.current = true;
+      pinPaneToBottom(pane);
+      requestAnimationFrame(() => {
+        if (stickToBottomRef.current) pinPaneToBottom(pane);
+        pinningRef.current = false;
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [active.id, scrollSignature]);
 
   const submit = (event) => {
     event.preventDefault();
     if (!draft.trim() || replying) return;
+    stickToBottomRef.current = true;
     sendMessage(draft);
     setDraft('');
   };
@@ -141,7 +196,7 @@ function ChatInterface() {
           </Box>
         </header>
 
-        <Box className="conversation__messages">
+        <Box className="conversation__messages" ref={messagesPaneRef}>
           <Box className="conversation__inner">
             <Box className="conversation__date">Today</Box>
 

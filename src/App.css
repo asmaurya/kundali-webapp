@@ -532,6 +532,7 @@
   min-height: 0;
   padding: 24px 24px 8px;
   overflow: hidden auto;
+  overflow-anchor: none;
 }
 
 .conversation__inner {
