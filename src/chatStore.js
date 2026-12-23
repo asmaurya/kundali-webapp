@@ -290,6 +290,7 @@ export function ChatProvider({ children }) {
   );
   const [activeId, setActiveId] = useState(boot.activeId);
   const [pendingUndo, setPendingUndo] = useState(null);
+  const [replying, setReplying] = useState(false);
 
   useEffect(() => {
     saveConversations(conversations);
@@ -393,7 +394,7 @@ export function ChatProvider({ children }) {
     };
 
     const sendMessage = async (text, { skipLockedPrefix } = {}) => {
-      if (!active) return;
+      if (!active || replying) return;
       const prefix = skipLockedPrefix ? '' : active.lockedPrefix || '';
       const userPart = String(text || '').trim();
       const trimmed = `${prefix}${userPart}`.trim();
@@ -423,6 +424,7 @@ export function ChatProvider({ children }) {
 
       let replyText = scriptedReplyFor(trimmed);
       if (astrologer.type === 'ai') {
+        setReplying(true);
         try {
           const locale = getSettings()?.locale === 'hi' ? 'hi' : 'en';
           const chart = getChart();
@@ -441,6 +443,8 @@ export function ChatProvider({ children }) {
           replyText = result.text;
         } catch {
           // keep scriptedReplyFor
+        } finally {
+          setReplying(false);
         }
       }
 
@@ -530,6 +534,7 @@ export function ChatProvider({ children }) {
       active,
       activeId,
       pendingUndo,
+      replying,
       openConversation,
       startChat,
       sendMessage,
@@ -543,7 +548,7 @@ export function ChatProvider({ children }) {
       resetToDemo,
       byAstrologer: (astrologerId) => conversations.filter((c) => c.astrologerId === astrologerId),
     };
-  }, [conversations, activeId, pendingUndo]);
+  }, [conversations, activeId, pendingUndo, replying]);
 
   return <ChatContext.Provider value={value}>{children}</ChatContext.Provider>;
 }

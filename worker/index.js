@@ -3,6 +3,14 @@
  * optional chart proxy to the Vercel Swiss Ephemeris service.
  */
 
+import {
+  NVIDIA_CHAT_TIMEOUT_MS,
+  NVIDIA_FALLBACK_MODEL,
+  chartAwareFallback,
+  isRetryableLlmFailure,
+  resolveNvidiaChatModel,
+} from './chatLlm.mjs';
+
 const TONE = `Be accurate and neutral. State only what the chart supports. Do not add reassurance or positivity the chart does not support. Do not give exact dates, amounts, scores or exact outcomes; give periods and tendencies. Do not discuss death, lifespan, pregnancy, medical or psychological diagnoses. Do not promise outcomes. Religion-neutral: no deities or temple prescriptions; practical habits are fine. Keep answers under 120 words. Output ONLY the final user-facing answer — no planning, no rule checklists, no phrases like "The user wants" or "Constraints to follow".`;
 
 /** Built-in default; dashboard/wrangler MASTER_PROMPT is appended on every LLM call. */
@@ -28,7 +36,7 @@ const LLM_PROVIDERS = {
     baseUrl: 'https://integrate.api.nvidia.com/v1',
     secretName: 'NVIDIA_API_KEY',
     api: 'openai',
-    defaultModel: 'nvidia/nemotron-3.5-bolt-e4b',
+    defaultModel: NVIDIA_FALLBACK_MODEL,
   },
   openai: {
     id: 'openai',
@@ -44,7 +52,7 @@ const LLM_PROVIDERS = {
     baseUrl: 'https://api.anthropic.com/v1',
     secretName: 'ANTHROPIC_API_KEY',
     api: 'anthropic',
-    defaultModel: 'claude-sonnet-4-20250514',
+    defaultModel: 'claude-sonnet-5-6',
   },
 };
 
@@ -500,44 +508,6 @@ function crisisReply(locale) {
   };
 }
 
-function chartAwareFallback(question, chartContext, locale) {
-  const q = String(question || '').toLowerCase();
-  const ctx = String(chartContext || '');
-  const lagna = (ctx.match(/Lagna:\s*(.+)/i) || [])[1] || (locale === 'hi' ? 'आपका लग्न' : 'your lagna');
-  const moon = (ctx.match(/Moon:\s*(.+)/i) || [])[1] || (locale === 'hi' ? 'आपकी चंद्र राशि' : 'your Moon sign');
-  const dasha = (ctx.match(/Current dasha:\s*(.+)/i) || [])[1] || (locale === 'hi' ? 'वर्तमान दशा' : 'the current dasha');
-
-  if (locale === 'hi') {
-    if (/career|job|work|promotion|business|करियर|नौकरी|व्यापार/.test(q)) {
-      return `कुंडली (${lagna} लग्न; ${dasha}) के अनुसार दशम भाव स्थिर कौशल बढ़ाने के पक्ष में है। इस दशा में प्रगति क्रमशः दिखेगी। चाहें तो आगे उपाय या समय-विषय पर बात करें।`;
-    }
-    if (/marriage|relationship|partner|love|compatibility|विवाह|रिश्ता|प्रेम/.test(q)) {
-      return `चंद्र ${moon} और लग्न ${lagna} के साथ सप्तम भाव जल्दबाज़ी से अधिक स्पष्ट संवाद का पक्षधर है। दोनों कुंडलियों की तुलना से अनुकूलता बेहतर समझ आती है।`;
-    }
-    if (/health|sleep|stress|anxiety|स्वास्थ्य|नींद|तनाव/.test(q)) {
-      return `चंद्र ${moon} अक्सर संवेदनशील तंत्रिका तंत्र का संकेत देता है। नियमित नींद और हल्का रात्रि भोजन अनुमानित रत्नों से अधिक सहायक है। यह कुंडली मार्गदर्शन है, चिकित्सा निदान नहीं।`;
-    }
-    if (/remedy|remedies|donation|mantra|gemstone|उपाय|दान|मंत्र/.test(q)) {
-      return `इस कुंडली के लिए शांत शनिवार की आदतें और घर पर दीपक के लिए तेल या अन्न का सादा दान उपयुक्त आरंभिक उपाय हैं। इन्हें अनुशासन का सहारा मानें, गारंटी नहीं।`;
-    }
-    return `आपकी कुंडली (${lagna} लग्न; चंद्र ${moon}; ${dasha}) के आधार पर नोट किया। करियर, संबंध, स्वास्थ्य या उपाय पूछें — उत्तर इन्हीं स्थितियों पर आधारित होंगे।`;
-  }
-
-  if (/career|job|work|promotion|business/.test(q)) {
-    return `From the chart (${lagna} lagna; ${dasha}), the 10th-house picture favours steady skill-building over abrupt leaps. Progress is likely to feel gradual while this dasha runs. I can speak to remedies or timing themes next if you want.`;
-  }
-  if (/marriage|relationship|partner|love|compatibility/.test(q)) {
-    return `With Moon as ${moon} and lagna in ${lagna}, the 7th-house themes favour clear communication over haste. Compatibility improves when both charts are compared. Family introductions often land better than rushed self-driven moves in this stretch.`;
-  }
-  if (/health|sleep|stress|anxiety/.test(q)) {
-    return `Moon as ${moon} often marks a sensitive nervous system. Regular sleep and a lighter evening meal help more than speculative gemstones. This is chart guidance, not a medical diagnosis.`;
-  }
-  if (/remedy|remedies|donation|mantra|gemstone/.test(q)) {
-    return `For this chart, calm Saturday habits and a simple act of giving (dark grains or oil for a lamp at home) are suitable starter remedies. Treat them as discipline supports, not guaranteed outcomes.`;
-  }
-  return `Noted against your chart (${lagna} lagna; Moon ${moon}; ${dasha}). Ask about career, relationships, health, or remedies for a more focused reading grounded in these placements.`;
-}
-
 /**
  * OpenAI-compatible chat (OpenAI, NVIDIA NIM, etc.).
  * Secrets / vars on the Worker only — never in the CRA browser bundle:
@@ -566,13 +536,15 @@ function llmConfig(env, lab = null) {
   }
   if (!resolvedKey) return null;
 
-  const model =
+  const configuredModel =
     String(lab?.model || '').trim() ||
     (meta.id === 'nvidia' || meta.id === 'openai' || meta.id === 'claude'
       ? String(env.OPENAI_MODEL || '').trim()
       : '') ||
     meta.defaultModel ||
     '';
+  // Lab and dashboard may still pin Bolt. Its hosted chat completions hang until NVIDIA returns 524.
+  const model = meta.id === 'nvidia' ? resolveNvidiaChatModel(configuredModel) : configuredModel;
 
   return {
     key: resolvedKey,
@@ -669,6 +641,10 @@ async function callOpenAiCompatible(cfg, system, history, userQuestion) {
   if (isReasoningNim) {
     body.reasoning_effort = cfg.captureThinking ? 'medium' : 'minimal';
   }
+  // Lightning spends the token budget on reasoning and can return content: null unless thinking is off.
+  if (cfg.provider === 'nvidia') {
+    body.chat_template_kwargs = { enable_thinking: false };
+  }
 
   const started = Date.now();
   const response = await fetch(`${cfg.baseUrl}/chat/completions`, {
@@ -679,6 +655,7 @@ async function callOpenAiCompatible(cfg, system, history, userQuestion) {
       accept: 'application/json',
     },
     body: JSON.stringify(body),
+    signal: cfg.provider === 'nvidia' ? AbortSignal.timeout(NVIDIA_CHAT_TIMEOUT_MS) : undefined,
   });
   const raw = await response.text();
   const latencyMs = Date.now() - started;
@@ -758,6 +735,7 @@ async function callAnthropic(cfg, system, history, userQuestion) {
       accept: 'application/json',
     },
     body: JSON.stringify(body),
+    signal: AbortSignal.timeout(NVIDIA_CHAT_TIMEOUT_MS),
   });
   const raw = await response.text();
   const latencyMs = Date.now() - started;
@@ -832,18 +810,35 @@ async function openAiReply(env, question, chartContext, history, locale, summary
     historyTurns: Array.isArray(history) ? history.length : 0,
   };
 
-  try {
+  const requestOnce = async (activeCfg) => {
     const reply =
-      cfg.api === 'anthropic'
-        ? await callAnthropic(cfg, parts.system, history, parts.question)
-        : await callOpenAiCompatible(cfg, parts.system, history, parts.question);
-
+      activeCfg.api === 'anthropic'
+        ? await callAnthropic(activeCfg, parts.system, history, parts.question)
+        : await callOpenAiCompatible(activeCfg, parts.system, history, parts.question);
     if (!reply.text) {
       throw new Error(`Empty LLM response (${reply.finishReason || 'unknown'})`);
+    }
+    return reply;
+  };
+
+  try {
+    let activeCfg = cfg;
+    let reply;
+    try {
+      reply = await requestOnce(activeCfg);
+    } catch (error) {
+      const canRetry =
+        activeCfg.provider === 'nvidia' &&
+        activeCfg.model !== NVIDIA_FALLBACK_MODEL &&
+        isRetryableLlmFailure(error);
+      if (!canRetry) throw error;
+      activeCfg = { ...activeCfg, model: NVIDIA_FALLBACK_MODEL };
+      reply = await requestOnce(activeCfg);
     }
 
     const trace = {
       ...baseTrace,
+      model: activeCfg.model,
       ok: true,
       thinking: cfg.captureThinking ? reply.thinking || '' : '',
       output: reply.text,
@@ -856,9 +851,9 @@ async function openAiReply(env, question, chartContext, history, locale, summary
 
     const result = {
       text: reply.text,
-      provider: cfg.provider,
+      provider: activeCfg.provider,
       used_llm: true,
-      model: cfg.model,
+      model: activeCfg.model,
       usage: reply.usage,
       latencyMs: reply.latencyMs,
     };
@@ -928,8 +923,6 @@ function extractMessageText(message) {
       .join('')
       .trim();
   }
-  // Last resort for hosts that only return reasoning_content.
-  if (typeof message.reasoning_content === 'string') return message.reasoning_content.trim();
   return '';
 }
 

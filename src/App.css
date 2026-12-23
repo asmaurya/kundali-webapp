@@ -590,6 +590,11 @@
   border-top-left-radius: 4px;
 }
 
+.msg__bubble--pending {
+  color: #6a6580;
+  font-style: italic;
+}
+
 .msg__bubble--user {
   background: #e9e1f6;
   border-top-right-radius: 4px;
