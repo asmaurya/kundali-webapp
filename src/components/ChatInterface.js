@@ -9,10 +9,12 @@ import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder';
 import HealthAndSafetyIcon from '@mui/icons-material/HealthAndSafety';
 import SpaIcon from '@mui/icons-material/Spa';
 import StarBorderIcon from '@mui/icons-material/StarBorder';
+import DownloadIcon from '@mui/icons-material/Download';
 import { ASTROLOGERS, useChat } from '../chatStore';
 import { useLocale } from '../i18n/LocaleContext';
 import { ensureFamilySeeds, listProfiles } from '../lib/profiles';
 import ChatMarkdown from './ChatMarkdown';
+import { downloadChatJson } from '../lib/chatExport';
 
 function readFamilyChips() {
   ensureFamilySeeds();
@@ -119,14 +121,24 @@ function ChatInterface() {
             </Box>
           </Box>
 
-          {astrologer.type === 'live' && (
-            <Box className="conversation__actions">
-              <Box className="conversation__price">{astrologer.price}</Box>
-              <Button variant="contained" size="small" disabled={!astrologer.online}>
-                Book live session
-              </Button>
-            </Box>
-          )}
+          <Box className="conversation__actions">
+            <Button
+              variant="outlined"
+              size="small"
+              startIcon={<DownloadIcon />}
+              onClick={() => downloadChatJson(active, astrologer)}
+            >
+              {t('downloadChat')}
+            </Button>
+            {astrologer.type === 'live' && (
+              <>
+                <Box className="conversation__price">{astrologer.price}</Box>
+                <Button variant="contained" size="small" disabled={!astrologer.online}>
+                  Book live session
+                </Button>
+              </>
+            )}
+          </Box>
         </header>
 
         <Box className="conversation__messages">
