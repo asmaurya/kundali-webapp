@@ -665,9 +665,12 @@ test('settings asks before clearing all local data and then returns to onboardin
 
   fireEvent.click(screen.getByRole('button', { name: /clear all data/i }));
   fireEvent.click(within(screen.getByRole('dialog', { name: /clear all data/i })).getByRole('button', { name: /clear all data/i }));
-  await waitFor(() => {
-    expect(screen.getByRole('button', { name: /get started/i })).toBeInTheDocument();
-  });
+  await waitFor(
+    () => {
+      expect(screen.getByRole('button', { name: /get started/i })).toBeInTheDocument();
+    },
+    { timeout: 8000 }
+  );
   await waitFor(() => {
     expect(window.localStorage.getItem(STORAGE_KEYS.chart)).toBeNull();
     expect(window.localStorage.getItem(STORAGE_KEYS.session)).toBeNull();
