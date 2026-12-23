@@ -29,4 +29,5 @@ test('exports the complete open chat, including every message field', () => {
 test('names the download from the chat title', () => {
   expect(chatExportFilename('Career transition guidance')).toBe('career-transition-guidance.json');
   expect(chatExportFilename('')).toBe('chat.json');
+  expect(chatExportFilename(`${'a'.repeat(47)} career`)).toBe(`${'a'.repeat(47)}.json`);
 });
