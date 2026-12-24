@@ -33,6 +33,13 @@ export function createWorkerAnswerProvider({
       if (!answer) {
         throw new Error('Empty reply from answer provider');
       }
+      if (
+        data.provider === 'chart-fallback' ||
+        data.provider === 'chart-local' ||
+        data.provider === 'local-heuristic'
+      ) {
+        throw new Error('Chart reading unavailable');
+      }
       return {
         answer,
         provider: data.provider || ANSWER_PROVIDER_IDS.worker,

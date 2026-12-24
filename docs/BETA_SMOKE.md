@@ -17,7 +17,7 @@ Raspberry Pi / `:8082` is **not** used for beta testing.
 
 ## Chat
 
-5. Send three messages (e.g. career, relationship, health) and confirm scripted, chart-flavoured replies.
+5. Send three messages (e.g. career, relationship, health) and confirm each reply is generated from the saved chart, not a fixed sample answer.
 6. Start **New chat**; confirm the previous thread stays in history.
 7. Refresh the page; birth session, chats and active thread survive.
 

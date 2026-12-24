@@ -306,23 +306,81 @@ test('homepage renders the chat workspace with a composer and no duplicate chat 
 test('side panel lists recent chats and every astrologer', () => {
   renderApp('/chat');
   const nav = openSidePanel();
-  expect(within(nav).getByText('Career transition guidance')).toBeInTheDocument();
-  expect(within(nav).getByText('Marriage compatibility')).toBeInTheDocument();
-  expect(within(nav).getByText('Weekly horoscope')).toBeInTheDocument();
+  expect(within(nav).queryByText('Career transition guidance')).not.toBeInTheDocument();
+  expect(within(nav).queryByText('Marriage compatibility')).not.toBeInTheDocument();
+  expect(within(nav).queryByText('Weekly horoscope')).not.toBeInTheDocument();
   expect(within(nav).getByText('Chart-based guidance')).toBeInTheDocument();
   expect(within(nav).getByText('Acharya Rajiv Sharma')).toBeInTheDocument();
   expect(within(nav).getByText('Acharya Meera Verma')).toBeInTheDocument();
   expect(within(nav).getByText('Acharya Vikram Joshi')).toBeInTheDocument();
 });
 
-test('picking a recent chat in the side panel opens it in the workspace', () => {
+test('a fresh chat does not show a seeded prerecorded reading', () => {
+  renderApp('/chat');
+  expect(within(conversation()).queryByText(/your moon in cancer/i)).not.toBeInTheDocument();
+  expect(
+    within(conversation()).queryByText(/transition phase in the 10th house/i)
+  ).not.toBeInTheDocument();
+  expect(
+    within(conversation()).queryByText(/how compatible am i with a capricorn moon sign/i)
+  ).not.toBeInTheDocument();
+  expect(within(conversation()).getByText(/your birth chart is ready/i)).toBeInTheDocument();
+});
+
+test('picking a recent chat in the side panel opens it in the workspace', async () => {
+  renderApp('/chat');
+  fireEvent.click(screen.getAllByRole('button', { name: /^new chat$/i })[0]);
+  const input = screen.getByPlaceholderText(/ask about your chart/i);
+  fireEvent.change(input, { target: { value: 'Keep this thread' } });
+  fireEvent.submit(input.closest('form'));
+  expect(
+    await within(conversation()).findByText(/from the chart: gradual progress/i)
+  ).toBeInTheDocument();
+  const nav = openSidePanel();
+  fireEvent.click(within(nav).getByText(/keep this thread/i));
+  expect(within(conversation()).getByText('Astro Chat')).toBeInTheDocument();
+  expect(within(conversation()).getAllByText(/keep this thread/i).length).toBeGreaterThan(0);
+});
+
+test('a failed chart reading does not fall back to a prerecorded reply', async () => {
+  const originalFetch = global.fetch;
+  global.fetch = jest.fn(async (input, init) => {
+    if (String(input).includes('/api/chat')) {
+      return { ok: false, status: 502, async json() { return { error: 'unavailable' }; }, async text() { return '{"error":"unavailable"}'; } };
+    }
+    return originalFetch(input, init);
+  });
+
+  renderApp('/chat');
+  fireEvent.click(screen.getAllByRole('button', { name: /^new chat$/i })[0]);
+  const input = screen.getByPlaceholderText(/ask about your chart/i);
+  fireEvent.change(input, { target: { value: 'How is my career looking this week?' } });
+  fireEvent.submit(input.closest('form'));
+
+  expect(await within(conversation()).findByText(/could not finish this reading/i)).toBeInTheDocument();
+  expect(
+    within(conversation()).queryByText(/10th-house indications point to gradual progress/i)
+  ).not.toBeInTheDocument();
+  expect(
+    within(conversation()).queryByText(/career timing looks constructive/i)
+  ).not.toBeInTheDocument();
+});
+
+test('a live astrologer question is answered from the chart model', async () => {
   renderApp('/chat');
   const nav = openSidePanel();
-  fireEvent.click(within(nav).getByText('Marriage compatibility'));
-  expect(within(conversation()).getByText('Astro Chat')).toBeInTheDocument();
+  fireEvent.click(within(nav).getByText('Acharya Rajiv Sharma'));
+  const input = screen.getByPlaceholderText(/ask about your chart/i);
+  fireEvent.change(input, { target: { value: 'How is my career looking this week?' } });
+  fireEvent.submit(input.closest('form'));
+
   expect(
-    within(conversation()).getByText(/how compatible am i with a capricorn moon sign/i)
+    await within(conversation()).findByText(/from the chart: gradual progress/i)
   ).toBeInTheDocument();
+  expect(
+    within(conversation()).queryByText(/10th-house indications point to gradual progress/i)
+  ).not.toBeInTheDocument();
+  expect(global.fetch.mock.calls.some(([url]) => String(url).includes('/api/chat'))).toBe(true);
 });
 
 test('a new chat defaults to the AI astrologer', () => {

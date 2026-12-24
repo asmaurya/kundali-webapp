@@ -95,7 +95,15 @@ export async function askOracle({
     locale,
     people,
     modelTier,
+    fallback: null,
   });
+  if (
+    result.provider === 'chart-fallback' ||
+    result.provider === 'chart-local' ||
+    result.provider === 'local-heuristic'
+  ) {
+    throw new Error('Chart reading unavailable');
+  }
 
   try {
     getUsageMeter().recordLlm(result.usage || {}, {

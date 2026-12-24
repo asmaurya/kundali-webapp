@@ -8,7 +8,6 @@ import {
   saveConversations,
 } from './betaSession';
 import { askOracle } from './api';
-import { scriptedReplyFor } from './scriptedReplies';
 import { buildLlmChartContext } from './lib/chartEngine';
 import { getSelfProfile, listProfiles } from './lib/profiles';
 import {
@@ -114,135 +113,60 @@ const nextId = () => {
   return `c${sequence}`;
 };
 
-const demoConversations = [
-  {
-    id: 'c1',
+const SEEDED_DEMO_LINES = new Set([
+  'I am feeling stuck in my career. Can you guide me?',
+  'Your chart shows a transition phase in the 10th house. Saturn is aspecting your career house for a while longer, which usually means slower but more durable progress. I can prepare a detailed insight, suggest remedies, or connect you with a live astrologer.',
+  'How compatible am I with a Capricorn moon sign?',
+  'Your Moon in Cancer and a Capricorn Moon form a classic opposite-sign pairing. It brings stability through contrast, but both partners need clear emotional communication. A full compatibility reading would compare both charts.',
+  'What does this week look like for me?',
+  'This week favours planning rather than launching. Mercury turning direct should clear the delays you have felt recently. Keep financial decisions for the calmer days later in the week.',
+  'Which remedies help during the Saturn transit?',
+  'For your chart, a Saturday practice is most suitable: a sesame oil lamp and donating black gram. Avoid beginning major contracts on Saturdays until the transit eases.',
+  'When is a good time to change jobs?',
+  'The window after the next new moon is more supportive than the present one. Aim for offers in the calmer part of the coming lunar cycle; the 10th house lord is better placed then.',
+  'When is marriage likely for me?',
+  'Your 7th lord is well placed, and the current sub-period supports a serious alliance within roughly the next year to year-and-a-half. Family introductions are more likely to succeed than self-initiated ones.',
+  'Does my numerology number affect my health?',
+  'Your life-path number points to a nervous disposition, which matches the Moon–Mercury combination in your chart. Regular sleep and a lighter evening meal will help more than any gemstone.',
+]);
+
+function readingUnavailable(locale) {
+  return locale === 'hi'
+    ? 'यह रीडिंग अभी पूरी नहीं हो सकी। कृपया प्रश्न फिर भेजें।'
+    : 'I could not finish this reading just now. Please send the question again.';
+}
+
+function freshConversation() {
+  return {
+    id: nextId(),
     astrologerId: 'astro-chat',
-    title: 'Career transition guidance',
+    title: 'New chat',
     updated: 'Just now',
-    executiveSummary:
-      'Querent feels stuck at work. Guidance: Saturn aspect on the 10th favours durable, gradual progress over abrupt moves; remedies or a live consult were offered as next steps.',
-    messages: [
-      { role: 'bot', text: GREETING },
-      { role: 'user', text: 'I am feeling stuck in my career. Can you guide me?' },
-      {
-        role: 'bot',
-        text:
-          'Your chart shows a transition phase in the 10th house. Saturn is aspecting your career house for a while longer, which usually means slower but more durable progress. I can prepare a detailed insight, suggest remedies, or connect you with a live astrologer.',
-      },
-    ],
-  },
-  {
-    id: 'c2',
-    astrologerId: 'astro-chat',
-    title: 'Marriage compatibility',
-    updated: 'Yesterday',
-    messages: [
-      { role: 'bot', text: GREETING },
-      { role: 'user', text: 'How compatible am I with a Capricorn moon sign?' },
-      {
-        role: 'bot',
-        text:
-          'Your Moon in Cancer and a Capricorn Moon form a classic opposite-sign pairing. It brings stability through contrast, but both partners need clear emotional communication. A full compatibility reading would compare both charts.',
-      },
-    ],
-  },
-  {
-    id: 'c3',
-    astrologerId: 'astro-chat',
-    title: 'Weekly horoscope',
-    updated: '3 days ago',
-    messages: [
-      { role: 'bot', text: GREETING },
-      { role: 'user', text: 'What does this week look like for me?' },
-      {
-        role: 'bot',
-        text:
-          'This week favours planning rather than launching. Mercury turning direct should clear the delays you have felt recently. Keep financial decisions for the calmer days later in the week.',
-      },
-    ],
-  },
-  {
-    id: 'c4',
-    astrologerId: 'rajiv',
-    title: 'Remedies for Saturn transit',
-    updated: 'Yesterday',
-    messages: [
-      {
-        role: 'bot',
-        text:
-          'Namaste, this is Acharya Rajiv Sharma. I have reviewed your chart. Ask your question and I will reply here; for a live session you can book 30 minutes from the panel above.',
-      },
-      { role: 'user', text: 'Which remedies help during the Saturn transit?' },
-      {
-        role: 'bot',
-        text:
-          'For your chart, a Saturday practice is most suitable: a sesame oil lamp and donating black gram. Avoid beginning major contracts on Saturdays until the transit eases.',
-      },
-    ],
-  },
-  {
-    id: 'c5',
-    astrologerId: 'rajiv',
-    title: 'Career switch timing',
-    updated: '4 days ago',
-    messages: [
-      {
-        role: 'bot',
-        text:
-          'Namaste, this is Acharya Rajiv Sharma. I have reviewed your chart. Ask your question and I will reply here; for a live session you can book 30 minutes from the panel above.',
-      },
-      { role: 'user', text: 'When is a good time to change jobs?' },
-      {
-        role: 'bot',
-        text:
-          'The window after the next new moon is more supportive than the present one. Aim for offers in the calmer part of the coming lunar cycle; the 10th house lord is better placed then.',
-      },
-    ],
-  },
-  {
-    id: 'c6',
-    astrologerId: 'meera',
-    title: 'Marriage timing',
-    updated: '5 days ago',
-    messages: [
-      {
-        role: 'bot',
-        text:
-          'Namaste, this is Acharya Meera Verma. I have reviewed your chart. Ask your question and I will reply here; for a live session you can book 30 minutes from the panel above.',
-      },
-      { role: 'user', text: 'When is marriage likely for me?' },
-      {
-        role: 'bot',
-        text:
-          'Your 7th lord is well placed, and the current sub-period supports a serious alliance within roughly the next year to year-and-a-half. Family introductions are more likely to succeed than self-initiated ones.',
-      },
-    ],
-  },
-  {
-    id: 'c7',
-    astrologerId: 'vikram',
-    title: 'Health and numerology',
-    updated: 'Last week',
-    messages: [
-      {
-        role: 'bot',
-        text:
-          'Namaste, this is Acharya Vikram Joshi. I have reviewed your chart. Ask your question and I will reply here; for a live session you can book 30 minutes from the panel above.',
-      },
-      { role: 'user', text: 'Does my numerology number affect my health?' },
-      {
-        role: 'bot',
-        text:
-          'Your life-path number points to a nervous disposition, which matches the Moon–Mercury combination in your chart. Regular sleep and a lighter evening meal will help more than any gemstone.',
-      },
-    ],
-  },
-];
+    messages: [{ role: 'bot', text: GREETING }],
+  };
+}
+
+/** Drop beta sample threads and canned lines left in saved chats. */
+export function withoutSeededDemoChats(conversations) {
+  if (!Array.isArray(conversations)) return [];
+  return conversations
+    .map((conversation) => {
+      const messages = (conversation.messages || []).filter(
+        (message) => !SEEDED_DEMO_LINES.has(message?.text)
+      );
+      if (!messages.some((message) => message.role === 'user' || message.role === 'bot')) {
+        return null;
+      }
+      if (messages.length === (conversation.messages || []).length) return conversation;
+      if (!messages.some((message) => message.role === 'user')) return null;
+      return { ...conversation, messages };
+    })
+    .filter(Boolean);
+}
 
 function initialState() {
-  const stored = loadConversations();
-  if (Array.isArray(stored) && stored.length > 0) {
+  const stored = withoutSeededDemoChats(loadConversations());
+  if (stored.length > 0) {
     const storedActive = loadActiveId();
     const activeId =
       storedActive && stored.some((item) => item.id === storedActive)
@@ -250,7 +174,8 @@ function initialState() {
         : stored[0].id;
     return { conversations: stored, activeId };
   }
-  return { conversations: demoConversations, activeId: 'c1' };
+  const conversation = freshConversation();
+  return { conversations: [conversation], activeId: conversation.id };
 }
 
 const ChatContext = createContext(null);
@@ -346,8 +271,14 @@ export function ChatProvider({ children }) {
       const nextActive =
         id === activeId ? remaining[0]?.id || null : activeId;
       setPendingUndo({ conversation: target, index: conversations.findIndex((c) => c.id === id) });
-      setConversations(remaining.length ? remaining : demoConversations);
-      setActiveId(nextActive || (remaining[0]?.id ?? 'c1'));
+      if (remaining.length) {
+        setConversations(remaining);
+        setActiveId(nextActive || remaining[0].id);
+      } else {
+        const conversation = freshConversation();
+        setConversations([conversation]);
+        setActiveId(conversation.id);
+      }
       return target;
     };
 
@@ -422,30 +353,28 @@ export function ChatProvider({ children }) {
         })
       );
 
-      let replyText = scriptedReplyFor(trimmed);
-      if (astrologer.type === 'ai') {
-        setReplying(true);
-        try {
-          const locale = getSettings()?.locale === 'hi' ? 'hi' : 'en';
-          const chart = getChart();
-          const chartContext = buildLlmChartContext({
-            querentChart: chart,
-            familyCharts: familyChartsFromQuestion(trimmed),
-          });
-          const result = await askOracle({
-            question: trimmed,
-            chart,
-            chartContext,
-            history: priorMessages,
-            locale,
-            people: peopleForAnonymize(),
-          });
-          replyText = result.text;
-        } catch {
-          // keep scriptedReplyFor
-        } finally {
-          setReplying(false);
-        }
+      const locale = getSettings()?.locale === 'hi' ? 'hi' : 'en';
+      let replyText = readingUnavailable(locale);
+      setReplying(true);
+      try {
+        const chart = getChart();
+        const chartContext = buildLlmChartContext({
+          querentChart: chart,
+          familyCharts: familyChartsFromQuestion(trimmed),
+        });
+        const result = await askOracle({
+          question: trimmed,
+          chart,
+          chartContext,
+          history: priorMessages,
+          locale,
+          people: peopleForAnonymize(),
+        });
+        if (result?.text) replyText = result.text;
+      } catch {
+        replyText = readingUnavailable(locale);
+      } finally {
+        setReplying(false);
       }
 
       maybeCaptureRemedyFromReply({ text: replyText, astrologer });
@@ -468,7 +397,7 @@ export function ChatProvider({ children }) {
       );
 
       // LLM topic title after the first real user turn.
-      if (wasUntitled && astrologer.type === 'ai') {
+      if (wasUntitled) {
         try {
           const { suggestChatTitle } = await import('./api');
           const title = await suggestChatTitle({
@@ -524,8 +453,9 @@ export function ChatProvider({ children }) {
     };
 
     const resetToDemo = () => {
-      setConversations(demoConversations);
-      setActiveId('c1');
+      const conversation = freshConversation();
+      setConversations([conversation]);
+      setActiveId(conversation.id);
       setPendingUndo(null);
     };
 
