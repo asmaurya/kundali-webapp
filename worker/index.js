@@ -525,6 +525,10 @@ function inferProviderFromEnv(env) {
 }
 
 /** Resolve provider → base URL + Cloudflare secret key + lab params. */
+function nvidiaFallbackLab(lab) {
+  return { ...(lab && typeof lab === 'object' ? lab : {}), provider: 'nvidia', model: '' };
+}
+
 function llmConfig(env, lab = null) {
   const provider = normalizeProviderId(lab?.provider || inferProviderFromEnv(env), lab);
   const meta = resolveProviderMeta(provider, lab);
@@ -783,10 +787,16 @@ async function callAnthropic(cfg, system, history, userQuestion) {
 }
 
 async function openAiReply(env, question, chartContext, history, locale, summary = '', lab = null) {
-  const cfg = llmConfig(env, lab);
+  let cfg = llmConfig(env, lab);
+  // A colo-local lab can select Claude while that secret is missing or rejected.
+  // NVIDIA is the production chat provider, so use it when the saved provider cannot answer.
+  if (!cfg && normalizeProviderId(lab?.provider || '', lab) !== 'nvidia') {
+    cfg = llmConfig(env, nvidiaFallbackLab(lab));
+  }
   if (!cfg) return null;
 
-  const parts = buildPromptParts(env, lab, question, chartContext, locale, summary, cfg);
+  const partsFor = (activeCfg) => buildPromptParts(env, lab, question, chartContext, locale, summary, activeCfg);
+  let parts = partsFor(cfg);
   const params = {
     topP: cfg.topP,
     frequencyPenalty: cfg.frequencyPenalty,
@@ -810,6 +820,7 @@ async function openAiReply(env, question, chartContext, history, locale, summary
   };
 
   const requestOnce = async (activeCfg) => {
+    parts = partsFor(activeCfg);
     const reply =
       activeCfg.api === 'anthropic'
         ? await callAnthropic(activeCfg, parts.system, history, parts.question)
@@ -827,16 +838,38 @@ async function openAiReply(env, question, chartContext, history, locale, summary
       reply = await requestOnce(activeCfg);
     } catch (error) {
       const canRetry = activeCfg.provider === 'nvidia' && isRetryableLlmFailure(error);
-      if (!canRetry) throw error;
-      activeCfg = { ...activeCfg, model: NVIDIA_FALLBACK_MODEL };
-      reply = await requestOnce(activeCfg);
+      if (canRetry) {
+        activeCfg = { ...activeCfg, model: NVIDIA_FALLBACK_MODEL };
+        reply = await requestOnce(activeCfg);
+      } else if (activeCfg.provider !== 'nvidia') {
+        const fallbackCfg = llmConfig(env, nvidiaFallbackLab(lab));
+        if (!fallbackCfg) throw error;
+        activeCfg = fallbackCfg;
+        try {
+          reply = await requestOnce(activeCfg);
+        } catch (fallbackError) {
+          if (activeCfg.provider === 'nvidia' && isRetryableLlmFailure(fallbackError)) {
+            activeCfg = { ...activeCfg, model: NVIDIA_FALLBACK_MODEL };
+            reply = await requestOnce(activeCfg);
+          } else {
+            throw fallbackError;
+          }
+        }
+      } else {
+        throw error;
+      }
     }
 
     const trace = {
       ...baseTrace,
+      provider: activeCfg.provider,
       model: activeCfg.model,
+      baseUrl: activeCfg.baseUrl,
+      api: activeCfg.api,
+      masterPrompt: parts.master,
+      context: parts.context,
       ok: true,
-      thinking: cfg.captureThinking ? reply.thinking || '' : '',
+      thinking: activeCfg.captureThinking ? reply.thinking || '' : '',
       output: reply.text,
       usage: reply.usage,
       latencyMs: reply.latencyMs,
@@ -853,9 +886,9 @@ async function openAiReply(env, question, chartContext, history, locale, summary
       usage: reply.usage,
       latencyMs: reply.latencyMs,
     };
-    if (cfg.captureThinking && reply.thinking) {
+    if (activeCfg.captureThinking && reply.thinking) {
       result.thinkingCaptured = true;
-      if (cfg.showThinking) result.thinking = reply.thinking;
+      if (activeCfg.showThinking) result.thinking = reply.thinking;
     }
     return result;
   } catch (error) {
