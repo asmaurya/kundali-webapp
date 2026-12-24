@@ -34,6 +34,20 @@ function restoreJyotishStamps(text, store) {
   return out;
 }
 
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/** Replace a display name only when it is a whole word, including an @mention. */
+function replaceWholeName(text, from, to) {
+  const name = String(from || '').trim();
+  // A one-letter profile name such as "I" is also an ordinary word.
+  if (name.length < 2) return text;
+  const escaped = escapeRegExp(name);
+  const pattern = new RegExp(`(?<![\\p{L}\\p{N}_])@?${escaped}(?![\\p{L}\\p{N}_])`, 'giu');
+  return text.replace(pattern, to);
+}
+
 /**
  * @param {string} text
  * @param {{ selfName?: string, family?: Array<{name:string,relation:string}> }} [people]
@@ -64,9 +78,7 @@ export function anonymizeText(text, people = {}) {
   replacements
     .sort((a, b) => b.from.length - a.from.length)
     .forEach(({ from, to }) => {
-      const escaped = from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      out = out.replace(new RegExp(escaped, 'gi'), to);
-      out = out.replace(new RegExp(`@${escaped}`, 'gi'), to);
+      out = replaceWholeName(out, from, to);
     });
 
   return restoreJyotishStamps(out, stamps);
