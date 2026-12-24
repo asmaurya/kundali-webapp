@@ -6,7 +6,6 @@
 import {
   NVIDIA_CHAT_TIMEOUT_MS,
   NVIDIA_FALLBACK_MODEL,
-  chartAwareFallback,
   isRetryableLlmFailure,
   resolveNvidiaChatModel,
 } from './chatLlm.mjs';
@@ -827,10 +826,7 @@ async function openAiReply(env, question, chartContext, history, locale, summary
     try {
       reply = await requestOnce(activeCfg);
     } catch (error) {
-      const canRetry =
-        activeCfg.provider === 'nvidia' &&
-        activeCfg.model !== NVIDIA_FALLBACK_MODEL &&
-        isRetryableLlmFailure(error);
+      const canRetry = activeCfg.provider === 'nvidia' && isRetryableLlmFailure(error);
       if (!canRetry) throw error;
       activeCfg = { ...activeCfg, model: NVIDIA_FALLBACK_MODEL };
       reply = await requestOnce(activeCfg);
@@ -1026,23 +1022,33 @@ async function handleChat(request, env) {
       });
     }
   } catch (error) {
-    return json({
-      text: chartAwareFallback(question, chartContext, locale),
-      provider: 'chart-fallback',
-      used_llm: false,
-      warning: String(error.message || error),
-    });
+    return json(
+      {
+        error: 'reading_unavailable',
+        text:
+          locale === 'hi'
+            ? 'यह रीडिंग अभी पूरी नहीं हो सकी। कृपया प्रश्न फिर भेजें।'
+            : 'I could not finish this reading just now. Please send the question again.',
+        provider: 'unavailable',
+        used_llm: false,
+        warning: String(error.message || error),
+      },
+      502
+    );
   }
 
-  return json({
-    text: chartAwareFallback(question, chartContext, locale),
-    provider: 'chart-local',
-    used_llm: false,
-    usage: {
-      modelTier: body.modelTier || 'flash',
-      anonymousId: body.anonymousId || '',
+  return json(
+    {
+      error: 'reading_unavailable',
+      text:
+        locale === 'hi'
+          ? 'यह रीडिंग अभी पूरी नहीं हो सकी। कृपया प्रश्न फिर भेजें।'
+          : 'I could not finish this reading just now. Please send the question again.',
+      provider: 'unavailable',
+      used_llm: false,
     },
-  });
+    502
+  );
 }
 
 async function handleSettings(request, env) {

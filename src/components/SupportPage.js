@@ -75,7 +75,7 @@ function SupportPage({ onBack, userEmail }) {
         </Typography>
 
         <Alert severity="info" sx={{ mt: 2, bgcolor: '#EFE9F7', color: '#3A3550' }}>
-          Private beta: answers are scripted on-device. Tell us what feels wrong or missing.
+          Private beta: answers are generated from your chart. Tell us what feels wrong or missing.
         </Alert>
 
         <TextField
