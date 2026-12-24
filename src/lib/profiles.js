@@ -5,7 +5,7 @@ import { createChart } from '../api';
 import {
   getBirthDetails,
   getChart,
-  getSession,
+  getSelfName,
   loadFamilyMembers,
   saveFamilyMembers,
 } from '../betaSession';
@@ -40,17 +40,6 @@ export const DEMO_FAMILY_MEMBERS = [
   },
 ];
 
-function displayNameFromEmail(email) {
-  if (!email) return 'You';
-  const local = String(email).split('@')[0] || 'You';
-  return local
-    .replace(/[._-]+/g, ' ')
-    .split(' ')
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(' ');
-}
-
 export function isValidChart(chart) {
   return Boolean(chart && chart.lagna && Array.isArray(chart.grahas));
 }
@@ -58,8 +47,7 @@ export function isValidChart(chart) {
 export function getSelfProfile() {
   const birth = getBirthDetails();
   const chart = getChart();
-  const session = getSession();
-  const name = displayNameFromEmail(session?.email);
+  const name = getSelfName();
   const ready = isValidChart(chart);
   return {
     id: SELF_ID,

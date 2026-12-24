@@ -30,6 +30,31 @@ test('anonymizeChartContext keeps birth place, time and chart for Jyotish', () =
   expect(out).toMatch(/Lagna: Mesha/);
 });
 
+test('a short profile name is not rewritten inside ordinary words', () => {
+  const question = anonymizeText('when will be my marriage?', { selfName: 'I' });
+  expect(question).toBe('when will be my marriage?');
+  expect(anonymizeText('I will answer from your chart.', { selfName: 'I' })).toBe(
+    'I will answer from your chart.'
+  );
+
+  const chart = anonymizeText(
+    'Querent kundali (JSON): {"degree":3.33,"currentDasha":"Jupiter — until 2034-09-10"} Birth: 1990-08-15 10:30',
+    { selfName: 'Re' }
+  );
+  expect(chart).toContain('Querent kundali');
+  expect(chart).toContain('"degree":3.33');
+  expect(chart).toContain('currentDasha');
+  expect(chart).toContain('1990-08-15');
+  expect(chart).toContain('10:30');
+  expect(chart).not.toContain('the querent');
+});
+
+test('a whole-word profile name is still replaced', () => {
+  const out = anonymizeText('Ask Re about the chart. @Re can join.', { selfName: 'Re' });
+  expect(out).toContain('Ask the querent about the chart.');
+  expect(out).not.toMatch(/@?Re\b/);
+});
+
 test('names in chart labels are scrubbed but birth stamp remains', () => {
   const raw =
     'Family chart — Ramesh Sharma (Father):\nBirth: 1962-03-12 06:15 at Jaipur\nLagna: Simha';

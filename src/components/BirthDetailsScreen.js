@@ -2,9 +2,11 @@ import React, { useState } from 'react';
 import { Box, Button, InputAdornment, TextField, Typography } from '@mui/material';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import ScheduleIcon from '@mui/icons-material/Schedule';
+import PersonIcon from '@mui/icons-material/Person';
 import LockIcon from '@mui/icons-material/Lock';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import PlaceOfBirthField from './PlaceOfBirthField';
+import { getBirthDetails, getChart, isOnboardingComplete } from '../betaSession';
 import { useLocale } from '../i18n/LocaleContext';
 
 const fieldSx = {
@@ -21,31 +23,57 @@ const fieldSx = {
   },
 };
 
+function savedPlaceMeta(saved) {
+  if (!saved || !Number.isFinite(Number(saved.lat)) || !Number.isFinite(Number(saved.lon))) {
+    return null;
+  }
+  return {
+    lat: saved.lat,
+    lon: saved.lon,
+    tzOffsetHours: saved.tzOffsetHours,
+    countryCode: saved.countryCode,
+    placeId: saved.placeId,
+    source: saved.source,
+    label: saved.place,
+  };
+}
+
 function BirthDetailsScreen({ onSubmit, onBack }) {
   const { t } = useLocale();
+  const saved = getBirthDetails();
   const [details, setDetails] = useState({
-    date: '',
-    time: '',
-    place: '',
+    name: saved?.name || '',
+    date: saved?.date || '',
+    time: saved?.time || '',
+    place: saved?.place || '',
   });
-  const [placeMeta, setPlaceMeta] = useState(null);
+  const [placeMeta, setPlaceMeta] = useState(() => savedPlaceMeta(saved));
 
   const handleChange = (field) => (event) => {
     setDetails((current) => ({ ...current, [field]: event.target.value }));
   };
 
-  const canSubmit = details.date && details.time && details.place;
+  const canSubmit = Boolean(
+    details.name.trim() && details.date && details.time && details.place
+  );
+  const chartAlreadySaved = Boolean(getChart()) && isOnboardingComplete();
 
   const submit = () => {
-    const payload = { ...details };
-    if (placeMeta && Number.isFinite(Number(placeMeta.lat)) && Number.isFinite(Number(placeMeta.lon))) {
-      payload.lat = Number(placeMeta.lat);
-      payload.lon = Number(placeMeta.lon);
-      payload.tzOffsetHours = placeMeta.tzOffsetHours;
-      payload.countryCode = placeMeta.countryCode;
-      payload.placeId = placeMeta.placeId;
-      payload.source = placeMeta.source;
-      payload.place = placeMeta.label || details.place;
+    const payload = {
+      ...details,
+      name: details.name.trim(),
+    };
+    const meta =
+      placeMeta ||
+      (saved && details.place === saved.place ? savedPlaceMeta(saved) : null);
+    if (meta && Number.isFinite(Number(meta.lat)) && Number.isFinite(Number(meta.lon))) {
+      payload.lat = Number(meta.lat);
+      payload.lon = Number(meta.lon);
+      payload.tzOffsetHours = meta.tzOffsetHours;
+      payload.countryCode = meta.countryCode;
+      payload.placeId = meta.placeId;
+      payload.source = meta.source;
+      payload.place = meta.label || details.place;
     }
     onSubmit(payload);
   };
@@ -66,6 +94,24 @@ function BirthDetailsScreen({ onSubmit, onBack }) {
         <Typography sx={{ mt: 1, fontSize: 17, color: '#3A3550' }}>{t('birthSubtitle')}</Typography>
 
         <Box sx={{ display: 'grid', gap: 2.5, mt: 4 }}>
+          <TextField
+            label={t('yourName')}
+            value={details.name}
+            onChange={handleChange('name')}
+            fullWidth
+            autoComplete="name"
+            slotProps={{
+              input: {
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <PersonIcon sx={{ color: '#5B3FA0' }} />
+                  </InputAdornment>
+                ),
+              },
+            }}
+            sx={fieldSx}
+          />
+
           <TextField
             label={t('dateOfBirth')}
             type="date"
@@ -109,7 +155,10 @@ function BirthDetailsScreen({ onSubmit, onBack }) {
             placeholder={t('placePlaceholder')}
             hint={t('placeHint')}
             value={details.place}
-            onChange={(place) => setDetails((current) => ({ ...current, place }))}
+            onChange={(place) => {
+              setDetails((current) => ({ ...current, place }));
+              setPlaceMeta(null);
+            }}
             onResolved={setPlaceMeta}
           />
         </Box>
@@ -136,7 +185,7 @@ function BirthDetailsScreen({ onSubmit, onBack }) {
           onClick={submit}
           sx={{ mt: 3, py: 1.6, fontSize: 19, bgcolor: '#6B4FA0', '&:hover': { bgcolor: '#5B3FA0' } }}
         >
-          {t('createChart')}
+          {chartAlreadySaved ? t('saveContinue') : t('createChart')}
         </Button>
       </Box>
     </Box>

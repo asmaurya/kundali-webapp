@@ -66,9 +66,17 @@ export function getBirthDetails() {
   return readJson(STORAGE_KEYS.birth, null);
 }
 
+export function getSelfName() {
+  return String(getBirthDetails()?.name || '').trim();
+}
+
 export function saveBirthDetails(details) {
-  writeJson(STORAGE_KEYS.birth, details);
-  return details;
+  const next = {
+    ...details,
+    name: String(details?.name || '').trim(),
+  };
+  writeJson(STORAGE_KEYS.birth, next);
+  return next;
 }
 
 export function getChart() {
@@ -191,11 +199,12 @@ export function buildAccountSnapshot() {
 /** Seed a completed beta session for tests. */
 export function seedCompletedBetaSession({
   email = 'beta@example.com',
+  name = 'Abhishek',
   birth = { date: '1990-01-15', time: '10:30', place: 'Jaipur, Rajasthan, India' },
   locale = 'en',
 } = {}) {
   saveSession({ email, inviteCode: BETA_INVITE_CODE });
-  saveBirthDetails(birth);
+  saveBirthDetails({ ...birth, name });
   saveSettings({ locale });
   markOnboardingComplete();
 }

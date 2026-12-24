@@ -33,6 +33,8 @@ import {
   clearBetaSession,
   emptyAccountSnapshot,
   getBirthDetails,
+  getChart,
+  getSelfName,
   getSession,
   isInvited,
   isOnboardingComplete,
@@ -42,20 +44,18 @@ import {
 } from './betaSession';
 import { ensureLibrarySeeds } from './lib/libraryStore';
 import { countActiveMemory, ensureMemorySeeds } from './lib/memoryStore';
-import { ensureFamilySeeds, getSelfProfile } from './lib/profiles';
+import { ensureFamilySeeds } from './lib/profiles';
 
 const ONBOARDING_PATHS = new Set(['/splash', '/invite', '/birth-details', '/creating-chart']);
 const PUBLIC_PATHS = new Set(['/splash', '/invite']);
 
-function displayNameFromEmail(email) {
-  if (!email) return 'Beta tester';
-  const local = String(email).split('@')[0] || 'Beta tester';
-  return local
-    .replace(/[._-]+/g, ' ')
-    .split(' ')
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(' ');
+function hasSavedName() {
+  return getSelfName().length > 0;
+}
+
+function birthFactsChanged(previous, next) {
+  if (!previous) return true;
+  return previous.date !== next.date || previous.time !== next.time || previous.place !== next.place;
 }
 
 function RequireInvite({ children }) {
@@ -68,6 +68,9 @@ function RequireInvite({ children }) {
 function RequireOnboarding({ children }) {
   if (!isInvited() || !isOnboardingComplete()) {
     return <Navigate to="/splash" replace />;
+  }
+  if (!hasSavedName()) {
+    return <Navigate to="/birth-details" replace />;
   }
   return children;
 }
@@ -83,6 +86,7 @@ function AppShell() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [session, setSession] = useState(() => getSession());
   const [onboarded, setOnboarded] = useState(() => isOnboardingComplete());
+  const [profileName, setProfileName] = useState(() => getSelfName());
 
   const navItems = useMemo(
     () => [
@@ -128,14 +132,14 @@ function AppShell() {
   const title = pageTitles[location.pathname] || t('appName');
   const user = useMemo(() => {
     const email = session?.email || '';
-    const name = displayNameFromEmail(email);
+    const name = profileName;
     return {
       name,
       email,
       plan: t('planBeta'),
-      initials: (name.charAt(0) || 'B').toUpperCase(),
+      initials: (name.charAt(0) || '?').toUpperCase(),
     };
-  }, [session, t]);
+  }, [session, profileName, t]);
 
   useEffect(() => {
     if (!isInvited() && !PUBLIC_PATHS.has(location.pathname)) {
@@ -145,9 +149,20 @@ function AppShell() {
     if (
       isInvited() &&
       isOnboardingComplete() &&
+      hasSavedName() &&
       (location.pathname === '/splash' || location.pathname === '/invite')
     ) {
       navigate('/chat', { replace: true });
+      return;
+    }
+    if (
+      isInvited() &&
+      !hasSavedName() &&
+      location.pathname !== '/birth-details' &&
+      location.pathname !== '/invite' &&
+      location.pathname !== '/splash'
+    ) {
+      navigate('/birth-details', { replace: true });
     }
   }, [location.pathname, navigate]);
 
@@ -165,13 +180,13 @@ function AppShell() {
   };
 
   useEffect(() => {
-    if (onboarded) {
-      ensureLibrarySeeds({ memberName: getSelfProfile().name });
+    if (onboarded && profileName) {
+      ensureLibrarySeeds({ memberName: profileName });
       ensureMemorySeeds('self');
       // Seed demo family so chat context chips have names even before opening Family.
       ensureFamilySeeds();
     }
-  }, [onboarded]);
+  }, [onboarded, profileName]);
 
   const memoryCount = onboarded ? countActiveMemory('self') : 0;
 
@@ -180,6 +195,7 @@ function AppShell() {
     resetToDemo();
     setSession(null);
     setOnboarded(false);
+    setProfileName('');
     setDrawerOpen(false);
     setExpanded(false);
     navigate('/splash', { replace: true });
@@ -197,6 +213,7 @@ function AppShell() {
     clearAllLocalData();
     setSession(null);
     setOnboarded(false);
+    setProfileName('');
     setDrawerOpen(false);
     setExpanded(false);
     navigate('/splash', { replace: true });
@@ -212,8 +229,13 @@ function AppShell() {
       if (remote) {
         applyRemoteAccount(remote);
         setOnboarded(isOnboardingComplete());
-        if (isOnboardingComplete()) {
+        setProfileName(getSelfName());
+        if (isOnboardingComplete() && hasSavedName()) {
           navigate('/chat', { replace: true });
+          return;
+        }
+        if (!hasSavedName()) {
+          navigate('/birth-details', { replace: true });
           return;
         }
         if (getBirthDetails()) {
@@ -228,10 +250,16 @@ function AppShell() {
 
   const handleBirthSubmit = useCallback(
     (details) => {
-      saveBirthDetails(details);
+      const previous = getBirthDetails();
+      const saved = saveBirthDetails(details);
+      setProfileName(getSelfName());
       const current = getSession();
       if (current) {
         pushRemoteAccount(current, buildAccountSnapshot());
+      }
+      if (isOnboardingComplete() && getChart() && !birthFactsChanged(previous, saved)) {
+        navigate('/chat', { replace: true });
+        return;
       }
       navigate('/creating-chart');
     },
@@ -261,6 +289,10 @@ function AppShell() {
   const handleSplashNext = () => {
     if (!isInvited()) {
       navigate('/invite');
+      return;
+    }
+    if (!hasSavedName()) {
+      navigate('/birth-details');
       return;
     }
     if (!isOnboardingComplete()) {
@@ -331,7 +363,11 @@ function AppShell() {
               path="/creating-chart"
               element={
                 <RequireInvite>
-                  <CreatingChartScreen onNext={handleChartReady} />
+                  {hasSavedName() ? (
+                    <CreatingChartScreen onNext={handleChartReady} />
+                  ) : (
+                    <Navigate to="/birth-details" replace />
+                  )}
                 </RequireInvite>
               }
             />
@@ -447,7 +483,7 @@ function AppShell() {
               element={
                 <Navigate
                   to={
-                    isInvited() && isOnboardingComplete()
+                    isInvited() && isOnboardingComplete() && hasSavedName()
                       ? '/chat'
                       : isInvited()
                         ? '/birth-details'
