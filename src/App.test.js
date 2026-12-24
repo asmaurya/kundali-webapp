@@ -559,6 +559,46 @@ test('unguarded routes redirect to splash when there is no invite', () => {
   expect(screen.getByRole('button', { name: /get started/i })).toBeInTheDocument();
 });
 
+test('a completed session without a saved name must enter the name before chat', () => {
+  clearBetaSession();
+  seedCompletedBetaSession({ email: 'reader@example.com', name: '' });
+  renderApp('/chat');
+  expect(screen.getByLabelText(/your name/i)).toBeInTheDocument();
+  expect(screen.queryByPlaceholderText(/ask about your chart/i)).not.toBeInTheDocument();
+});
+
+test('saving a missing name returns an onboarded user to chat', () => {
+  clearBetaSession();
+  seedCompletedBetaSession({ email: 'reader@example.com', name: '' });
+  const { generateChart } = require('./lib/chartEngine');
+  saveChart(
+    generateChart({
+      date: '1990-01-15',
+      time: '10:30',
+      place: 'Jaipur, Rajasthan, India',
+    })
+  );
+  renderApp('/chat');
+  expect(screen.getByLabelText(/date of birth/i)).toHaveValue('1990-01-15');
+  expect(screen.getByRole('button', { name: /save and continue/i })).toBeDisabled();
+  fireEvent.change(screen.getByLabelText(/your name/i), {
+    target: { value: 'Meera Iyer' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: /save and continue/i }));
+  expect(screen.getByPlaceholderText(/ask about your chart/i)).toBeInTheDocument();
+  const nav = openSidePanel();
+  expect(within(nav).getByText('Meera Iyer')).toBeInTheDocument();
+});
+
+test('the sidebar shows the saved name rather than the email', () => {
+  clearBetaSession();
+  seedCompletedBetaSession({ email: 'reader@example.com', name: 'Meera Iyer' });
+  renderApp('/');
+  const nav = openSidePanel();
+  expect(within(nav).getByText('Meera Iyer')).toBeInTheDocument();
+  expect(within(nav).queryByText('Reader')).not.toBeInTheDocument();
+});
+
 test('a valid invite code unlocks birth details', async () => {
   clearBetaSession();
   renderApp('/invite');
@@ -683,6 +723,10 @@ test('first-run onboarding reaches chat after creating a chart', async () => {
     expect(screen.getByLabelText(/date of birth/i)).toBeInTheDocument();
   });
 
+  expect(screen.getByRole('button', { name: /create my chart/i })).toBeDisabled();
+  fireEvent.change(screen.getByLabelText(/your name/i), {
+    target: { value: 'Kavya Nair' },
+  });
   fireEvent.change(screen.getByLabelText(/date of birth/i), {
     target: { value: '1988-08-14' },
   });
